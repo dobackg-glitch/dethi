@@ -848,8 +848,8 @@
                     <span id="iframe-lock-hint" style="font-size:12px; color:var(--warning); font-weight:700;">
                         🔒 Nộp bài bên trong đề để hệ thống tự chấm &amp; mở khóa nút Xác nhận thoát
                     </span>
-                    <button type="button" id="btn-emergency-exit" class="btn btn-outline btn-sm" onclick="handleEmergencyExitAttempt()">
-                        Thoát khẩn cấp
+                    <button type="button" id="btn-check-or-exit" class="btn btn-outline btn-sm" onclick="handleExitOrCheckResultAttempt()">
+                        Xác nhận / Thoát
                     </button>
                 </div>
             </div>
@@ -1559,6 +1559,7 @@
             studentSchool: '',
             studentCode: '',
             submittedClicked: false,
+            userInteracted: false,
             autoStartedOnce: false,
             captured: false,
             lockedResultRecord: null,
@@ -1788,6 +1789,7 @@
             }
             iframeMonitorState.examId = null;
             iframeMonitorState.submittedClicked = false;
+            iframeMonitorState.userInteracted = false;
             iframeMonitorState.autoStartedOnce = false;
             iframeMonitorState.captured = false;
             iframeMonitorState.lockedResultRecord = null;
@@ -1982,34 +1984,47 @@
 
         function parseScoreFromIframeText(text) {
             if (!text) return null;
-            var cleaned = String(text).replace(/\s+/g, ' ');
+            /* Chuẩn hóa xuống dòng, dấu phẩy thập phân và khoảng trắng quanh dấu '/' (VD: "0.07 \n / \n 10" -> "0.07/10") */
+            var cleaned = String(text)
+                .replace(/\u00a0/g, ' ')
+                .replace(/\s*\/\s*/g, '/')
+                .replace(/\s+/g, ' ')
+                .trim();
 
             var correctStr = '';
             var correctPatterns = [
                 /(?:số câu đúng|câu đúng|đúng)\s*:?\s*(\d{1,3})\s*\/\s*(\d{1,3})/i,
-                /(\d{1,3})\s*\/\s*(\d{1,3})\s*(?:câu|questions)/i
+                /(\d{1,3})\s*\/\s*(\d{1,3})\s*(?:câu|questions)/i,
+                /(\d{1,3})\s*(?:câu đúng|câu\s*đúng)/i
             ];
             for (var c = 0; c < correctPatterns.length; c++) {
                 var cm = cleaned.match(correctPatterns[c]);
                 if (cm) {
-                    correctStr = cm[1] + '/' + cm[2];
+                    correctStr = cm[2] ? (cm[1] + '/' + cm[2]) : (cm[1] + ' câu đúng');
                     break;
                 }
             }
 
+            /* Bắt các mẫu điểm chuẩn & phân số thập phân như "0.07 / 10", "8,5/10", "Điểm: 0.07", "7.5 điểm", "85%" */
             var scorePatterns = [
-                /(?:tổng điểm|điểm số|điểm đạt được|điểm|score|kết quả)\s*:?\s*(\d+(?:[.,]\d+)?)\s*(?:\/\s*(10|100))?/i,
-                /(\d+(?:[.,]\d+)?)\s*(?:điểm|points?)\b/i
+                /(?:tổng điểm|điểm số|điểm đạt được|điểm|score|kết quả bài làm|kết quả)\s*[:\-–]?\s*(\d+(?:[.,]\d+)?)\s*(?:\/\s*(10|20|50|100))?/i,
+                /\b(\d+(?:[.,]\d+)?)\s*\/\s*(10|20|100)\b/,
+                /(\d+(?:[.,]\d+)?)\s*(?:điểm|points?)\b/i,
+                /(\d+(?:[.,]\d+)?)\s*%/
             ];
 
             var scoreVal = null;
             for (var s = 0; s < scorePatterns.length; s++) {
                 var sm = cleaned.match(scorePatterns[s]);
                 if (sm) {
-                    var num = parseFloat(sm[1].replace(',', '.'));
-                    if (!isNaN(num) && num >= 0 && num <= 100) {
-                        scoreVal = num;
-                        break;
+                    var numStr = sm[1].replace(',', '.');
+                    /* Tránh bắt nhầm năm hoặc mã đề 3-4 chữ số nếu không đi kèm thang điểm/chữ điểm */
+                    if (s === 0 || s === 1 || s === 2 || s === 3) {
+                        var num = parseFloat(numStr);
+                        if (!isNaN(num) && num >= 0 && num <= 100) {
+                            scoreVal = num;
+                            break;
+                        }
                     }
                 }
             }
@@ -2022,19 +2037,38 @@
             };
         }
 
+        function buildLockedResultFromParsed(parsed) {
+            return {
+                submissionId: 'SUB_IFRAME_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                examId: iframeMonitorState.examId,
+                maHs: iframeMonitorState.studentCode || sharedStudent.maHs || '',
+                hoTen: iframeMonitorState.studentName || sharedStudent.hoTen || 'Học sinh',
+                lop: iframeMonitorState.studentClass || sharedStudent.lop || '',
+                khoi: iframeMonitorState.examGrade || sharedStudent.khoi || 'Khối 12',
+                truong: iframeMonitorState.studentSchool || sharedStudent.truong || '',
+                tenDe: iframeMonitorState.examTitle || 'Đề thi HTML',
+                loaiDe: 'link',
+                diem: parsed.diem,
+                soCauDung: parsed.soCauDung || 'Hoàn thành',
+                thoiGianNop: getNowStr(),
+                chiTiet: 'Tự động chấm từ khung làm bài (khóa chống chỉnh sửa)'
+            };
+        }
+
         /* Khóa kết quả tự chấm vào hộp xác nhận chỉ đọc (không cho học sinh chỉnh sửa) */
         function presentLockedResultConfirmation(record) {
             if (!record) return;
+            if (iframeMonitorState.captured && iframeMonitorState.lockedResultRecord) return;
             iframeMonitorState.captured = true;
             iframeMonitorState.lockedResultRecord = record;
 
             var scoreLabel = (record.diem !== null && record.diem !== undefined) ? (record.diem + ' điểm') : 'Đã hoàn thành';
-            setIframeMonitorBadge('Đã chấm tự động: ' + scoreLabel + ' — Hãy bấm Xác nhận kết quả & Thoát!', true);
+            setIframeMonitorBadge('Đã khóa điểm tự động: ' + scoreLabel + ' — Hãy bấm Xác nhận kết quả & Thoát!', true);
 
             var lockHint = document.getElementById('iframe-lock-hint');
-            var emergBtn = document.getElementById('btn-emergency-exit');
+            var exitBtn = document.getElementById('btn-check-or-exit');
             if (lockHint) lockHint.classList.add('hidden');
-            if (emergBtn) emergBtn.classList.add('hidden');
+            if (exitBtn) exitBtn.classList.add('hidden');
 
             document.getElementById('cfm-exam-title').textContent = record.tenDe || 'Đề thi';
             document.getElementById('cfm-student-name').textContent = record.hoTen || '—';
@@ -2069,60 +2103,72 @@
             if (modal) modal.classList.add('hidden');
         }
 
-        function inspectIframeForResult(doc) {
-            if (!doc || iframeMonitorState.captured) return;
+        function inspectIframeForResult(doc, forceCheckAfterInteraction) {
+            if (!doc) return null;
+            if (iframeMonitorState.captured && iframeMonitorState.lockedResultRecord) {
+                return iframeMonitorState.lockedResultRecord;
+            }
             try {
                 var bodyText = doc.body ? (doc.body.innerText || doc.body.textContent || '') : '';
-                if (!bodyText) return;
+                if (!bodyText) return null;
 
-                var hasNewContent = bodyText !== iframeMonitorState.initialTextSnapshot;
-                var hasResultCue = /(kết quả|chúc mừng|hoàn thành bài|bài làm của bạn|tổng điểm|điểm số|score)/i.test(bodyText);
+                var hasNewContent = bodyText.replace(/\s+/g, ' ').trim() !== iframeMonitorState.initialTextSnapshot.replace(/\s+/g, ' ').trim();
+                var hasResultCue = /(kết quả bài làm|kết quả|chúc mừng|hoàn thành bài|bài làm của bạn|tổng điểm|điểm số|câu đúng|score)/i.test(bodyText);
 
-                if (!iframeMonitorState.submittedClicked && !(hasNewContent && hasResultCue)) {
-                    return;
+                var canInspect = iframeMonitorState.submittedClicked ||
+                    (hasNewContent && hasResultCue) ||
+                    (forceCheckAfterInteraction && iframeMonitorState.userInteracted && hasResultCue);
+
+                if (!canInspect) {
+                    return null;
                 }
 
-                var candidateNodes = doc.querySelectorAll(
+                /* Kiểm tra toàn bộ khối kết quả tổng thể trước để bắt trọn mẫu "0.07 / 10" + "1 câu đúng" */
+                var parsed = null;
+                var resultContainers = doc.querySelectorAll(
                     '[id*="result" i], [class*="result" i], [id*="score" i], [class*="score" i], ' +
                     '[id*="diem" i], [class*="diem" i], [id*="ketqua" i], [class*="ketqua" i], ' +
-                    '.modal, [role="dialog"], h1, h2, h3, strong, p, div'
+                    '.modal, [role="dialog"], section, main, article'
                 );
 
-                var parsed = null;
-                for (var i = 0; i < candidateNodes.length; i++) {
-                    var node = candidateNodes[i];
-                    var nodeTxt = (node.innerText || '').trim();
-                    if (!nodeTxt || nodeTxt.length > 350) continue;
-                    var res = parseScoreFromIframeText(nodeTxt);
-                    if (res && (res.diem !== null || res.soCauDung)) {
-                        parsed = res;
-                        break;
+                for (var rIdx = 0; rIdx < resultContainers.length; rIdx++) {
+                    var cNode = resultContainers[rIdx];
+                    var cTxt = (cNode.innerText || '').trim();
+                    if (!cTxt || cTxt.length > 1200) continue;
+                    if (/(kết quả bài làm|câu đúng|điểm|score)/i.test(cTxt)) {
+                        var cRes = parseScoreFromIframeText(cTxt);
+                        if (cRes && (cRes.diem !== null || cRes.soCauDung)) {
+                            parsed = cRes;
+                            break;
+                        }
                     }
                 }
 
-                if (!parsed && iframeMonitorState.submittedClicked) {
+                if (!parsed) {
+                    var candidateNodes = doc.querySelectorAll('h1, h2, h3, h4, strong, b, span, p, div');
+                    for (var i = 0; i < candidateNodes.length; i++) {
+                        var node = candidateNodes[i];
+                        var nodeTxt = (node.innerText || '').trim();
+                        if (!nodeTxt || nodeTxt.length > 350) continue;
+                        var res = parseScoreFromIframeText(nodeTxt);
+                        if (res && (res.diem !== null || res.soCauDung)) {
+                            parsed = res;
+                            break;
+                        }
+                    }
+                }
+
+                if (!parsed && (iframeMonitorState.submittedClicked || forceCheckAfterInteraction)) {
                     parsed = parseScoreFromIframeText(bodyText);
                 }
 
                 if (parsed && (parsed.diem !== null || parsed.soCauDung)) {
-                    var lockedRec = {
-                        submissionId: 'SUB_IFRAME_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-                        examId: iframeMonitorState.examId,
-                        maHs: iframeMonitorState.studentCode || sharedStudent.maHs || '',
-                        hoTen: iframeMonitorState.studentName || sharedStudent.hoTen || 'Học sinh',
-                        lop: iframeMonitorState.studentClass || sharedStudent.lop || '',
-                        khoi: iframeMonitorState.examGrade || sharedStudent.khoi || 'Khối 12',
-                        truong: iframeMonitorState.studentSchool || sharedStudent.truong || '',
-                        tenDe: iframeMonitorState.examTitle || 'Đề thi HTML',
-                        loaiDe: 'link',
-                        diem: parsed.diem,
-                        soCauDung: parsed.soCauDung || 'Hoàn thành',
-                        thoiGianNop: getNowStr(),
-                        chiTiet: 'Tự động chấm từ khung làm bài (khóa chống chỉnh sửa)'
-                    };
+                    var lockedRec = buildLockedResultFromParsed(parsed);
                     presentLockedResultConfirmation(lockedRec);
+                    return lockedRec;
                 }
             } catch (e) {}
+            return null;
         }
 
         function attachIframeAutoMonitor(frameEl) {
@@ -2142,16 +2188,23 @@
                 setTimeout(function() { autoFillAndAutoProceedInsideIframe(doc); }, 300);
                 setTimeout(function() { autoFillAndAutoProceedInsideIframe(doc); }, 800);
 
+                doc.addEventListener('change', function() {
+                    iframeMonitorState.userInteracted = true;
+                }, true);
+
                 doc.addEventListener('click', function(ev) {
+                    iframeMonitorState.userInteracted = true;
                     var target = ev.target && ev.target.closest ? ev.target.closest('button, input[type="submit"], input[type="button"], a') : ev.target;
                     if (!target) return;
                     var btnLabel = (target.innerText || target.value || target.textContent || '').trim();
                     if (/(nộp bài|hoàn thành|chấm điểm|submit|finish|kết thúc)/i.test(btnLabel)) {
                         iframeMonitorState.submittedClicked = true;
                         setIframeMonitorBadge('Đã bấm nộp bài — đang khóa điểm tự động...', false);
-                        setTimeout(function() { inspectIframeForResult(doc); }, 250);
-                        setTimeout(function() { inspectIframeForResult(doc); }, 900);
-                        setTimeout(function() { inspectIframeForResult(doc); }, 2000);
+                        setTimeout(function() { inspectIframeForResult(doc, true); }, 200);
+                        setTimeout(function() { inspectIframeForResult(doc, true); }, 650);
+                        setTimeout(function() { inspectIframeForResult(doc, true); }, 1500);
+                    } else {
+                        setTimeout(function() { inspectIframeForResult(doc, false); }, 350);
                     }
                 }, true);
 
@@ -2160,7 +2213,7 @@
                 }
                 iframeMonitorState.observer = new MutationObserver(function() {
                     if (!iframeMonitorState.captured) {
-                        inspectIframeForResult(doc);
+                        inspectIframeForResult(doc, false);
                     }
                 });
                 iframeMonitorState.observer.observe(doc.body, {
@@ -2174,9 +2227,9 @@
                 if (iframeMonitorState.pollTimer) clearInterval(iframeMonitorState.pollTimer);
                 iframeMonitorState.pollTimer = setInterval(function() {
                     if (!iframeMonitorState.captured) {
-                        inspectIframeForResult(doc);
+                        inspectIframeForResult(doc, false);
                     }
-                }, 1100);
+                }, 900);
             } catch (err) {
                 setIframeMonitorBadge('Đang theo dõi bài làm qua kênh kết nối...', false);
             }
@@ -2846,7 +2899,8 @@
 
             document.getElementById('locked-confirmation-panel').classList.add('hidden');
             document.getElementById('iframe-lock-hint').classList.remove('hidden');
-            document.getElementById('btn-emergency-exit').classList.remove('hidden');
+            var exitBtn = document.getElementById('btn-check-or-exit');
+            if (exitBtn) exitBtn.classList.remove('hidden');
             setIframeMonitorBadge('Đang tự động điền thông tin & giám sát nộp bài...', false);
 
             var frame = document.getElementById('external-exam-frame');
@@ -2857,11 +2911,25 @@
             document.getElementById('modal-external-iframe').classList.remove('hidden');
         }
 
-        function handleEmergencyExitAttempt() {
+        function handleExitOrCheckResultAttempt() {
             if (iframeMonitorState.captured && iframeMonitorState.lockedResultRecord) {
                 confirmLockedResultAndExit();
                 return;
             }
+
+            /* Quét lại ngay khung làm bài: nếu màn hình Kết quả bài làm & điểm số đã hiện sau tương tác thì ưu tiên khóa điểm để xác nhận */
+            try {
+                var frame = document.getElementById('external-exam-frame');
+                var doc = frame && (frame.contentDocument || (frame.contentWindow && frame.contentWindow.document));
+                if (doc) {
+                    var foundNow = inspectIframeForResult(doc, true);
+                    if (foundNow) {
+                        notify('Đã tự động khóa điểm bài làm! Vui lòng bấm "Xác nhận kết quả & Thoát".', 'success');
+                        return;
+                    }
+                }
+            } catch (e) {}
+
             document.getElementById('modal-confirm-abort').classList.remove('hidden');
         }
 
