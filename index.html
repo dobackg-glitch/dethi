@@ -551,6 +551,7 @@
     <script id="app-seed-data" type="application/json">
 {
   "teacherPin": "123456",
+  "appsScriptUrl": "",
   "students": [
     { "id": "HS001", "name": "Nguyễn Minh Khôi", "grade": "Khối 12", "className": "12A1" },
     { "id": "HS002", "name": "Trần Thảo Vy", "grade": "Khối 12", "className": "12A1" },
@@ -859,6 +860,35 @@
                     <div id="student-active-badge" class="hidden" style="background:var(--primary-soft); color:var(--primary); padding:10px 14px; border-radius:12px; font-size:13px; font-weight:600;"></div>
                 </div>
 
+                <!-- Thanh thông tin học sinh chia sẻ cho file đề HTML rời (như 001.html) -->
+                <div class="card" style="background:var(--bg-page); display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:12px; padding:14px 18px;">
+                    <div style="display:flex; flex-wrap:wrap; gap:12px; flex:1; min-width:260px;">
+                        <div style="flex:1; min-width:170px;">
+                            <label class="field-label" for="student-quick-name">Họ và tên (dùng chung cho đề HTML rời)</label>
+                            <input type="text" id="student-quick-name" class="input" placeholder="VD: Nguyễn Văn An" oninput="syncSharedStudentInfo()">
+                        </div>
+                        <div style="width:130px;">
+                            <label class="field-label" for="student-quick-class">Lớp</label>
+                            <input type="text" id="student-quick-class" class="input" placeholder="VD: 12A1" oninput="syncSharedStudentInfo()">
+                        </div>
+                        <div style="width:140px;">
+                            <label class="field-label" for="student-quick-grade">Khối</label>
+                            <select id="student-quick-grade" class="select" onchange="syncSharedStudentInfo()">
+                                <option value="Khối 6">Khối 6</option>
+                                <option value="Khối 7">Khối 7</option>
+                                <option value="Khối 8">Khối 8</option>
+                                <option value="Khối 9">Khối 9</option>
+                                <option value="Khối 10">Khối 10</option>
+                                <option value="Khối 11">Khối 11</option>
+                                <option value="Khối 12" selected>Khối 12</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="font-size:12px; color:var(--text-muted); max-width:340px;">
+                        Tự động lưu & đính kèm vào link đề (.html) để trang đề tự điền tên/lớp và gửi kết quả về giáo viên.
+                    </div>
+                </div>
+
                 <div class="stack-md">
                     <h2 style="font-size:18px; font-weight:700;">Danh Sách Đề Thi & Link Bài Tập Theo Khối</h2>
                     <div id="student-grade-tabs" class="tabs-bar"></div>
@@ -992,6 +1022,32 @@
 
             <!-- TAB 3: CÀI ĐẶT / ĐỒNG BỘ GITHUB & DANH SÁCH HỌC SINH -->
             <div id="t-panel-settings" class="hidden stack-lg">
+                <!-- Cấu hình Google Apps Script Web App -->
+                <div class="card stack-md">
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+                        <div>
+                            <h3 style="font-size:16px; font-weight:700;">Thu Thập Kết Quả Qua Google Apps Script Web App</h3>
+                            <p style="font-size:12px; color:var(--text-muted);">
+                                Tự động gửi điểm, thông tin học sinh và chi tiết bài làm về Google Sheet khi học sinh nộp đề trực tiếp hoặc xác nhận làm xong link đề.
+                            </p>
+                        </div>
+                        <span id="apps-script-status-badge" class="badge badge-todo">Chưa cấu hình URL</span>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+                        <input type="url" id="input-apps-script-url" class="input" style="flex:1; min-width:260px;" placeholder="https://script.google.com/macros/s/.../exec">
+                        <button type="button" class="btn btn-primary" onclick="saveAppsScriptUrl()">Lưu URL Apps Script</button>
+                    </div>
+
+                    <div class="stack-sm" style="background:var(--bg-page); padding:14px; border-radius:12px; border:1px solid var(--border-color);">
+                        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+                            <span style="font-size:12px; font-weight:700; color:#334155;">Mã kết nối mẫu copy nhanh cho file đề HTML rời (như 001.html):</span>
+                            <button type="button" class="btn btn-soft-primary btn-sm" onclick="copyExternalSnippet()">Copy mã kết nối HTML</button>
+                        </div>
+                        <textarea id="external-html-snippet" class="textarea" rows="7" readonly style="font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size:12px; background:#fff;"></textarea>
+                    </div>
+                </div>
+
                 <div class="grid-2">
                     <!-- Đồng bộ GitHub -->
                     <div class="card stack-md">
@@ -1085,6 +1141,7 @@
 
     <script>
         var STORAGE_KEY = 'edutrack_pro_self_contained_v1';
+        var SHARED_STUDENT_STORAGE_KEY = 'edutrack_shared_student_info_v1';
         var GRADES = ['Khối 6', 'Khối 7', 'Khối 8', 'Khối 9', 'Khối 10', 'Khối 11', 'Khối 12'];
 
         /* Bộ nhớ dự phòng trên RAM nếu trình duyệt/iframe chặn localStorage */
@@ -1098,6 +1155,198 @@
                     ? memoryStorageFallback[key]
                     : null;
             }
+        }
+
+        function safeStorageSet(key, val) {
+            try {
+                window.localStorage.setItem(key, val);
+            } catch (err) {
+                memoryStorageFallback[key] = val;
+            }
+        }
+
+        var appState = {
+            teacherPin: '123456',
+            appsScriptUrl: '',
+            students: [],
+            exams: [],
+            submissions: []
+        };
+
+        var sharedStudentInfo = {
+            name: '',
+            className: '',
+            grade: 'Khối 12'
+        };
+
+        var isTeacherUnlocked = false;
+        var activeTeacherTab = 'exams';
+        var studentSelectedGrade = 'Khối 12';
+        var teacherSelectedGrade = 'ALL';
+        var selectedStudentId = '';
+
+        var creatorModeType = 'link';
+        var pendingLinkDoneExamId = null;
+
+        var currentQuiz = null;
+        var currentQuizAnswers = [];
+        var isQuizFinished = false;
+        var quizRemainingSec = 0;
+        var quizDurationSec = 0;
+        var quizTimerInterval = null;
+
+        function loadInitialState() {
+            var seedEl = document.getElementById('app-seed-data');
+            var seedObj = null;
+            if (seedEl) {
+                try {
+                    seedObj = JSON.parse(seedEl.textContent);
+                } catch (e) {
+                    seedObj = null;
+                }
+            }
+
+            var savedRaw = safeStorageGet(STORAGE_KEY);
+            var parsedSaved = null;
+            if (savedRaw) {
+                try {
+                    parsedSaved = JSON.parse(savedRaw);
+                } catch (e) {
+                    parsedSaved = null;
+                }
+            }
+
+            if (parsedSaved && Array.isArray(parsedSaved.exams) && Array.isArray(parsedSaved.students)) {
+                appState = parsedSaved;
+                if (!appState.teacherPin) {
+                    appState.teacherPin = (seedObj && seedObj.teacherPin) ? seedObj.teacherPin : '123456';
+                }
+                if (typeof appState.appsScriptUrl !== 'string') {
+                    appState.appsScriptUrl = (seedObj && typeof seedObj.appsScriptUrl === 'string') ? seedObj.appsScriptUrl : '';
+                }
+                if (!Array.isArray(appState.submissions)) {
+                    appState.submissions = [];
+                }
+            } else if (seedObj) {
+                appState = seedObj;
+                if (typeof appState.appsScriptUrl !== 'string') appState.appsScriptUrl = '';
+                saveState();
+            }
+
+            loadSharedStudentInfo();
+        }
+
+        function saveState() {
+            safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
+        }
+
+        /* ===================================================================== */
+        /* CHIA SẺ THÔNG TIN HỌC SINH CHO FILE ĐỀ HTML RỜI & GỬI APPS SCRIPT    */
+        /* ===================================================================== */
+        function loadSharedStudentInfo() {
+            var raw = safeStorageGet(SHARED_STUDENT_STORAGE_KEY);
+            if (raw) {
+                try {
+                    var parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        sharedStudentInfo.name = parsed.name || '';
+                        sharedStudentInfo.className = parsed.className || '';
+                        sharedStudentInfo.grade = GRADES.indexOf(parsed.grade) !== -1 ? parsed.grade : 'Khối 12';
+                    }
+                } catch (e) {}
+            }
+
+            /* Đọc thêm từ query string nếu mở từ liên kết có tham số */
+            try {
+                var params = new URLSearchParams(window.location.search || '');
+                if (params.get('hoTen')) sharedStudentInfo.name = params.get('hoTen').trim();
+                if (params.get('lop')) sharedStudentInfo.className = params.get('lop').trim();
+                if (params.get('khoi') && GRADES.indexOf(params.get('khoi')) !== -1) {
+                    sharedStudentInfo.grade = params.get('khoi');
+                }
+            } catch (e) {}
+
+            saveSharedStudentInfo();
+            applySharedStudentInputs();
+        }
+
+        function saveSharedStudentInfo() {
+            safeStorageSet(SHARED_STUDENT_STORAGE_KEY, JSON.stringify(sharedStudentInfo));
+        }
+
+        function applySharedStudentInputs() {
+            var nameEl = document.getElementById('student-quick-name');
+            var classEl = document.getElementById('student-quick-class');
+            var gradeEl = document.getElementById('student-quick-grade');
+            if (nameEl) nameEl.value = sharedStudentInfo.name || '';
+            if (classEl) classEl.value = sharedStudentInfo.className || '';
+            if (gradeEl) gradeEl.value = sharedStudentInfo.grade || 'Khối 12';
+        }
+
+        function syncSharedStudentInfo() {
+            var nameEl = document.getElementById('student-quick-name');
+            var classEl = document.getElementById('student-quick-class');
+            var gradeEl = document.getElementById('student-quick-grade');
+
+            sharedStudentInfo.name = nameEl ? nameEl.value.trim() : '';
+            sharedStudentInfo.className = classEl ? classEl.value.trim() : '';
+            sharedStudentInfo.grade = gradeEl ? gradeEl.value : 'Khối 12';
+            saveSharedStudentInfo();
+            renderStudentExamsGrid();
+        }
+
+        function buildExamLaunchUrl(rawUrl, examGrade, examTitle) {
+            if (!rawUrl) return '';
+            try {
+                var resolved = new URL(rawUrl, window.location.href);
+                if (sharedStudentInfo.name) resolved.searchParams.set('hoTen', sharedStudentInfo.name);
+                if (sharedStudentInfo.className) resolved.searchParams.set('lop', sharedStudentInfo.className);
+                resolved.searchParams.set('khoi', examGrade || sharedStudentInfo.grade || '');
+                resolved.searchParams.set('tenDe', examTitle || '');
+                if (appState.appsScriptUrl) {
+                    resolved.searchParams.set('scriptUrl', appState.appsScriptUrl);
+                }
+                return resolved.toString();
+            } catch (e) {
+                return rawUrl;
+            }
+        }
+
+        function getActiveStudentPayload(fallbackGrade) {
+            var st = selectedStudentId
+                ? appState.students.find(function(item) { return item.id === selectedStudentId; })
+                : null;
+            return {
+                hoTen: (sharedStudentInfo.name || (st ? st.name : '') || 'Ẩn danh'),
+                lop: (sharedStudentInfo.className || (st ? st.className : '') || ''),
+                khoi: (fallbackGrade || (st ? st.grade : '') || sharedStudentInfo.grade || '')
+            };
+        }
+
+        function sendSubmissionToAppsScript(payload) {
+            var scriptUrl = (appState.appsScriptUrl || '').trim();
+            if (!scriptUrl) return;
+
+            var bodyObj = {
+                thoiGianNop: payload.thoiGianNop || getNowFormatted(),
+                khoi: payload.khoi || '',
+                lop: payload.lop || '',
+                hoTen: payload.hoTen || 'Ẩn danh',
+                tenDe: payload.tenDe || '',
+                diem: payload.diem !== undefined && payload.diem !== null ? payload.diem : '',
+                soCauDung: payload.soCauDung || '',
+                thoiGianLam: payload.thoiGianLam !== undefined && payload.thoiGianLam !== null ? payload.thoiGianLam : '',
+                chiTiet: payload.chiTiet || ''
+            };
+
+            try {
+                fetch(scriptUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(bodyObj)
+                }).catch(function() {});
+            } catch (err) {}
         }
 
         function safeStorageSet(key, val) {
@@ -1331,8 +1580,15 @@
             selectedStudentId = document.getElementById('student-select').value;
             if (selectedStudentId) {
                 var st = appState.students.find(function(item) { return item.id === selectedStudentId; });
-                if (st && GRADES.indexOf(st.grade) !== -1) {
-                    studentSelectedGrade = st.grade;
+                if (st) {
+                    if (GRADES.indexOf(st.grade) !== -1) {
+                        studentSelectedGrade = st.grade;
+                        sharedStudentInfo.grade = st.grade;
+                    }
+                    sharedStudentInfo.name = st.name;
+                    sharedStudentInfo.className = st.className || '';
+                    saveSharedStudentInfo();
+                    applySharedStudentInputs();
                 }
             }
             updateStudentActiveBadge();
@@ -1404,7 +1660,8 @@
 
                 var actionsHtml = '';
                 if (isLink) {
-                    actionsHtml = '<a href="' + esc(ex.url) + '" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">Mở Link Làm Bài</a>' +
+                    var launchUrl = buildExamLaunchUrl(ex.url, ex.grade, ex.title);
+                    actionsHtml = '<a href="' + esc(launchUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">Mở Link Làm Bài</a>' +
                         '<button type="button" class="btn btn-soft-success btn-sm btn-block" onclick="openLinkDoneModal(\'' + esc(ex.id) + '\')">Xác nhận đã làm xong & Ghi điểm</button>';
                 } else {
                     actionsHtml = '<button type="button" class="btn btn-primary btn-block" onclick="startDirectQuiz(\'' + esc(ex.id) + '\')">' +
@@ -1456,20 +1713,42 @@
         }
 
         function saveLinkDoneSubmission() {
-            if (!selectedStudentId || !pendingLinkDoneExamId) return;
+            if (!selectedStudentId && !sharedStudentInfo.name) {
+                notify('Em hãy chọn tên hoặc nhập Họ tên ở ô phía trên trước khi ghi điểm nhé!', 'warning');
+                document.getElementById('student-quick-name').focus();
+                return;
+            }
+            if (!pendingLinkDoneExamId) return;
+            var ex = appState.exams.find(function(item) { return item.id === pendingLinkDoneExamId; });
             var rawScore = document.getElementById('link-done-score').value.trim();
             var note = document.getElementById('link-done-note').value.trim() || 'Đã hoàn thành qua Link đề';
             var scoreNum = rawScore !== '' ? parseFloat(rawScore) : null;
+            var nowStr = getNowFormatted();
+            var studentKeyId = selectedStudentId || ('GUEST_' + (sharedStudentInfo.name || 'HS'));
 
             appState.submissions.push({
                 id: 'SUB_' + Date.now(),
-                studentId: selectedStudentId,
+                studentId: studentKeyId,
                 examId: pendingLinkDoneExamId,
                 score: scoreNum,
-                submittedAt: getNowFormatted(),
+                submittedAt: nowStr,
                 note: note
             });
             saveState();
+
+            var stuInfo = getActiveStudentPayload(ex ? ex.grade : '');
+            sendSubmissionToAppsScript({
+                thoiGianNop: nowStr,
+                khoi: stuInfo.khoi,
+                lop: stuInfo.lop,
+                hoTen: stuInfo.hoTen,
+                tenDe: ex ? ex.title : pendingLinkDoneExamId,
+                diem: scoreNum !== null && !isNaN(scoreNum) ? scoreNum : '',
+                soCauDung: '',
+                thoiGianLam: '',
+                chiTiet: note
+            });
+
             closeLinkDoneModal();
             renderStudentExamsGrid();
             notify('Đã ghi nhận kết quả làm bài!', 'success');
@@ -1479,9 +1758,9 @@
         /* PHÒNG THI TRẮC NGHIỆM TRỰC TIẾP                                       */
         /* ===================================================================== */
         function startDirectQuiz(examId) {
-            if (!selectedStudentId) {
-                notify('Em hãy chọn tên mình ở danh sách phía trên để lưu điểm!', 'warning');
-                document.getElementById('student-select').focus();
+            if (!selectedStudentId && !sharedStudentInfo.name) {
+                notify('Em hãy chọn tên hoặc nhập Họ tên ở ô phía trên để lưu điểm!', 'warning');
+                document.getElementById('student-quick-name').focus();
                 return;
             }
             var ex = appState.exams.find(function(item) { return item.id === examId; });
@@ -1490,30 +1769,8 @@
             currentQuiz = ex;
             isQuizFinished = false;
             currentQuizAnswers = new Array(ex.questions.length).fill(null);
-            quizRemainingSec = ex.duration * 60;
-
-            document.getElementById('student-lobby').classList.add('hidden');
-            document.getElementById('student-quiz-room').classList.remove('hidden');
-            document.getElementById('quiz-room-grade').textContent = ex.grade;
-            document.getElementById('quiz-room-title').textContent = ex.title;
-            document.getElementById('btn-submit-quiz').classList.remove('hidden');
-            document.getElementById('quiz-result-box').classList.add('hidden');
-
-            renderQuizQuestionsList();
-            startQuizTimer();
-            window.scrollTo(0, 0);
-        }
-
-        function renderQuizQuestionsList() {
-            var container = document.getElementById('quiz-questions-list');
-            var letters = ['A', 'B', 'C', 'D'];
-            var html = '';
-
-            for (var qIdx = 0; qIdx < currentQuiz.questions.length; qIdx++) {
-                var q = currentQuiz.questions[qIdx];
-                var optsHtml = '';
-                for (var oIdx = 0; oIdx < q.options.length; oIdx++) {
-                    optsHtml += '<div id="opt-' + qIdx + '-' + oIdx + '" class="option-item" onclick="pickOption(' + qIdx + ',' + oIdx + ')">' +
+            quizDurationSec = (parseInt(ex.duration, 10) || 20) * 60;
+            quizRemainingSec = quizDurationSec;
                         '<span class="option-letter">' + letters[oIdx] + '</span>' +
                         '<span>' + esc(q.options[oIdx]) + '</span>' +
                         '</div>';
@@ -1585,11 +1842,14 @@
 
             var correct = 0;
             var total = currentQuiz.questions.length;
+            var letters = ['A', 'B', 'C', 'D'];
+            var detailParts = [];
 
             for (var qIdx = 0; qIdx < total; qIdx++) {
                 var q = currentQuiz.questions[qIdx];
                 var picked = currentQuizAnswers[qIdx];
                 if (picked === q.correctIndex) correct++;
+                detailParts.push('C' + (qIdx + 1) + ':' + (picked !== null ? letters[picked] : '-'));
 
                 for (var oIdx = 0; oIdx < 4; oIdx++) {
                     var optEl = document.getElementById('opt-' + qIdx + '-' + oIdx);
@@ -1606,13 +1866,31 @@
             }
 
             var score = total > 0 ? parseFloat(((correct / total) * 10).toFixed(1)) : 0;
+            var nowStr = getNowFormatted();
+            var elapsedSec = Math.max(0, quizDurationSec - Math.max(0, quizRemainingSec));
+            var studentKeyId = selectedStudentId || ('GUEST_' + (sharedStudentInfo.name || 'HS'));
+
             appState.submissions.push({
                 id: 'SUB_' + Date.now(),
-                studentId: selectedStudentId,
+                studentId: studentKeyId,
                 examId: currentQuiz.id,
                 score: score,
-                submittedAt: getNowFormatted(),
+                submittedAt: nowStr,
                 note: 'Đúng ' + correct + '/' + total + ' câu'
+            });
+            saveState();
+
+            var stuInfo = getActiveStudentPayload(currentQuiz.grade);
+            sendSubmissionToAppsScript({
+                thoiGianNop: nowStr,
+                khoi: stuInfo.khoi,
+                lop: stuInfo.lop,
+                hoTen: stuInfo.hoTen,
+                tenDe: currentQuiz.title,
+                diem: score,
+                soCauDung: correct + '/' + total,
+                thoiGianLam: elapsedSec,
+                chiTiet: detailParts.join(', ')
             });
             saveState();
 
@@ -2033,6 +2311,7 @@
 
         /* TAB 3: CÀI ĐẶT, ĐỔI PIN & DANH SÁCH HỌC SINH */
         function renderSettingsTab() {
+            renderAppsScriptSettings();
             document.getElementById('stu-count-badge').textContent = appState.students.length + ' học sinh';
             var tbody = document.getElementById('students-tbody');
             if (appState.students.length === 0) {
@@ -2050,6 +2329,59 @@
                 '</tr>';
             }
             tbody.innerHTML = html;
+        }
+
+        function renderAppsScriptSettings() {
+            var urlVal = (appState.appsScriptUrl || '').trim();
+            var inp = document.getElementById('input-apps-script-url');
+            var badge = document.getElementById('apps-script-status-badge');
+            var snippetArea = document.getElementById('external-html-snippet');
+
+            if (inp) inp.value = urlVal;
+            if (badge) {
+                if (urlVal) {
+                    badge.className = 'badge badge-done';
+                    badge.textContent = 'Đã cấu hình Web App';
+                } else {
+                    badge.className = 'badge badge-todo';
+                    badge.textContent = 'Chưa cấu hình URL';
+                }
+            }
+
+            if (snippetArea) {
+                var effectiveUrl = urlVal || 'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec';
+                var lines = [
+                    'const params = new URLSearchParams(window.location.search);',
+                    'const SCRIPT_URL = params.get("scriptUrl") || "' + effectiveUrl + '";',
+                    'const hoTen = params.get("hoTen") || localStorage.getItem("edutrack_shared_student_info_v1") ? (JSON.parse(localStorage.getItem("edutrack_shared_student_info_v1") || "{}").name || "") : "";',
+                    'const lop = params.get("lop") || (JSON.parse(localStorage.getItem("edutrack_shared_student_info_v1") || "{}").className || "");',
+                    'function guiKetQuaAppsScript(payload) {',
+                    '  return fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ hoTen, lop, ...payload }) });',
+                    '}'
+                ];
+                snippetArea.value = lines.join('\n');
+            }
+        }
+
+        function saveAppsScriptUrl() {
+            var inp = document.getElementById('input-apps-script-url');
+            var val = inp ? inp.value.trim() : '';
+            appState.appsScriptUrl = val;
+            saveState();
+            renderAppsScriptSettings();
+            notify(val ? 'Đã lưu URL Google Apps Script! Nhớ tải tệp index.html mới để đưa lên GitHub.' : 'Đã xóa URL Google Apps Script.', 'success');
+        }
+
+        function copyExternalSnippet() {
+            var area = document.getElementById('external-html-snippet');
+            if (!area) return;
+            area.select();
+            try {
+                document.execCommand('copy');
+                notify('Đã copy mã kết nối mẫu cho file đề HTML rời!', 'success');
+            } catch (e) {
+                notify('Hãy nhấn Ctrl+C để copy mã trong khung.', 'warning');
+            }
         }
 
         function handleChangePin(e) {
