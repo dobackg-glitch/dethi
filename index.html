@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduTrack Pro - Quản Lý Đề Thi & Theo Dõi Tiến Độ</title>
+    <title>EduTrack Pro - Quản lý đề thi theo Khối &amp; Theo dõi tiến độ</title>
     <style>
         :root {
             --bg-page: #f8fafc;
@@ -25,7 +25,7 @@
             --radius-md: 12px;
             --radius-lg: 16px;
             --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
-            --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.12);
+            --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.14);
         }
 
         * {
@@ -167,6 +167,7 @@
         }
 
         .btn:active { transform: scale(0.99); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .btn-primary { background: var(--primary); color: #fff; }
         .btn-primary:hover { background: var(--primary-hover); }
         .btn-success { background: var(--success); color: #fff; }
@@ -225,6 +226,7 @@
             border-radius: var(--radius-lg);
             box-shadow: var(--shadow-sm);
             min-height: 54px;
+            -webkit-overflow-scrolling: touch;
         }
 
         .grade-tab {
@@ -240,6 +242,7 @@
             align-items: center;
             gap: 8px;
             white-space: nowrap;
+            flex-shrink: 0;
             transition: all 0.15s ease;
         }
 
@@ -278,7 +281,7 @@
 
         .grid-2 {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
             gap: 20px;
         }
 
@@ -322,6 +325,23 @@
             padding: 10px 12px;
             border-radius: 10px;
             border: 1px solid var(--border-color);
+        }
+
+        /* Progress Bar (CSS thuần) */
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-subtle);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb, #059669);
+            border-radius: 999px;
+            transition: width 0.25s ease;
         }
 
         /* Quiz Room */
@@ -441,7 +461,7 @@
         .modal-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.6);
+            background: rgba(15, 23, 42, 0.65);
             z-index: 50;
             display: flex;
             align-items: center;
@@ -461,9 +481,43 @@
         }
 
         .modal-box.wide {
-            max-width: 740px;
+            max-width: 760px;
             max-height: 90vh;
             overflow-y: auto;
+        }
+
+        .modal-box.fullscreen-exam {
+            max-width: 1160px;
+            height: 92vh;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .exam-iframe-frame {
+            flex: 1;
+            width: 100%;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: #fff;
+        }
+
+        .monitor-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+
+        .monitor-pill.captured {
+            background: var(--success-soft);
+            color: var(--success);
         }
 
         /* Toast */
@@ -471,10 +525,11 @@
             position: fixed;
             bottom: 20px;
             right: 20px;
-            z-index: 60;
+            z-index: 70;
             display: flex;
             flex-direction: column;
             gap: 8px;
+            max-width: calc(100vw - 40px);
         }
 
         .toast {
@@ -503,6 +558,7 @@
         @media (max-width: 640px) {
             .brand-sub { display: none; }
             .header-inner { height: 58px; }
+            .modal-box.fullscreen-exam { height: 95vh; padding: 10px; }
         }
     </style>
 </head>
@@ -511,15 +567,27 @@
     <!-- DỮ LIỆU KHỞI TẠO & ĐỒNG BỘ GITHUB -->
     <script id="app-seed-data" type="application/json">
 {
-  "pin": "123456",
-  "scriptUrl": "",
+  "config": {
+    "pin": "123456",
+    "scriptUrl": ""
+  },
   "students": [
     { "id": "HS001", "name": "Nguyễn Minh Khôi", "className": "12A1", "grade": "Khối 12" },
     { "id": "HS002", "name": "Trần Thảo Vy", "className": "12A1", "grade": "Khối 12" },
-    { "id": "HS003", "name": "Lê Hoàng Nam", "className": "6A", "grade": "Khối 6" },
+    { "id": "HS003", "name": "Lê Hoàng Nam", "className": "9A", "grade": "Khối 9" },
     { "id": "HS004", "name": "Phạm Ngọc Diệp", "className": "6A", "grade": "Khối 6" }
   ],
   "exams": [
+    {
+      "id": "EXAM_12_02",
+      "type": "link",
+      "grade": "Khối 12",
+      "title": "Ôn tập đề 1 (Link đề HTML rời - 001.html)",
+      "duration": 45,
+      "url": "./001.html",
+      "description": "Bấm Mở đề thi để làm tệp 001.html (tự động điền tên/lớp và tự động bóc tách điểm ghi vào Tab Kết quả làm bài khi nộp).",
+      "questions": []
+    },
     {
       "id": "EXAM_12_01",
       "type": "quiz",
@@ -563,16 +631,6 @@
           "explanation": "Giới hạn khi x tiến ra vô cực bằng 2 nên tiệm cận ngang là y = 2."
         }
       ]
-    },
-    {
-      "id": "EXAM_12_02",
-      "type": "link",
-      "grade": "Khối 12",
-      "title": "Ôn tập đề 1 (Link đề HTML rời - 001.html)",
-      "duration": 45,
-      "url": "./001.html",
-      "description": "Bấm Mở đề làm bài để mở tệp 001.html (tự động truyền kèm Họ tên, Lớp, Khối của em).",
-      "questions": []
     },
     {
       "id": "EXAM_9_01",
@@ -630,9 +688,9 @@
       ]
     }
   ],
-  "submissions": [
+  "results": [
     {
-      "id": "SUB_01",
+      "submissionId": "SUB_INIT_01",
       "studentId": "HS001",
       "hoTen": "Nguyễn Minh Khôi",
       "lop": "12A1",
@@ -646,7 +704,7 @@
       "chiTiet": "C1:A, C2:B, C3:C"
     },
     {
-      "id": "SUB_02",
+      "submissionId": "SUB_INIT_02",
       "studentId": "HS002",
       "hoTen": "Trần Thảo Vy",
       "lop": "12A1",
@@ -657,21 +715,21 @@
       "diem": 8.5,
       "soCauDung": "17/20",
       "thoiGianNop": "2026-11-30 08:05",
-      "chiTiet": "Đã nộp bài qua link đề 001.html"
+      "chiTiet": "Tự động nộp từ file 001.html"
     },
     {
-      "id": "SUB_03",
+      "submissionId": "SUB_INIT_03",
       "studentId": "HS003",
       "hoTen": "Lê Hoàng Nam",
-      "lop": "6A",
-      "khoi": "Khối 6",
-      "examId": "EXAM_6_01",
-      "tenDe": "Kiểm tra 15 phút Số học - Lũy thừa với số mũ tự nhiên",
+      "lop": "9A",
+      "khoi": "Khối 9",
+      "examId": "EXAM_9_01",
+      "tenDe": "Đề luyện tập Phương trình bậc hai - Khối 9",
       "loaiDe": "quiz",
       "diem": 10,
-      "soCauDung": "1/1",
+      "soCauDung": "2/2",
       "thoiGianNop": "2026-11-30 08:40",
-      "chiTiet": "C1:B"
+      "chiTiet": "C1:A, C2:C"
     }
   ]
 }
@@ -684,7 +742,7 @@
                 <div class="brand-logo">ET</div>
                 <div>
                     <div class="brand-title">EduTrack <span>Pro</span></div>
-                    <div class="brand-sub">Hệ thống quản lý đề thi &amp; theo dõi tiến độ học sinh</div>
+                    <div class="brand-sub">Quản lý đề thi theo Khối &amp; Theo dõi tiến độ</div>
                 </div>
             </div>
 
@@ -702,7 +760,7 @@
     <!-- TOAST -->
     <div id="toast-wrap" class="toast-wrap"></div>
 
-    <!-- MODAL: NHẬP MÃ PIN GIÁO VIÊN (KHÔNG HIỂN THỊ GỢI Ý MÃ PIN Ở MÀN HÌNH KHÓA) -->
+    <!-- MODAL: NHẬP MÃ PIN GIÁO VIÊN (TUYỆT ĐỐI KHÔNG HIỂN THỊ GỢI Ý MÃ PIN) -->
     <div id="modal-pin" class="modal-backdrop hidden">
         <div class="modal-box stack-md">
             <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -731,18 +789,38 @@
         </div>
     </div>
 
-    <!-- MODAL: THÊM ĐỀ / GẮN LINK MỚI -->
+    <!-- MODAL: MỞ ĐỀ LINK NGOÀI TRONG IFRAME TÍCH HỢP (AUTO-BRIDGE IFRAME MONITOR) -->
+    <div id="modal-external-iframe" class="modal-backdrop hidden">
+        <div class="modal-box fullscreen-exam">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding-bottom:6px; border-bottom:1px solid var(--border-color);">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span id="iframe-exam-grade" class="badge badge-grade">Khối 12</span>
+                    <strong id="iframe-exam-title" style="font-size:15px;">Làm bài đề thi</strong>
+                    <span id="iframe-student-tag" style="font-size:12px; color:var(--text-muted);"></span>
+                    <span id="iframe-monitor-status" class="monitor-pill">Đang theo dõi bài làm tự động...</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <a id="iframe-open-newtab" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Tab mới ↗</a>
+                    <button type="button" id="iframe-manual-confirm-btn" class="btn btn-soft-success btn-sm" onclick="openManualConfirmFromIframe()">Xác nhận điểm thủ công</button>
+                    <button type="button" class="btn btn-soft-danger btn-sm" onclick="closeExternalIframeModal()">Đóng đề</button>
+                </div>
+            </div>
+            <iframe id="external-exam-frame" class="exam-iframe-frame" title="Khung làm bài đề thi"></iframe>
+        </div>
+    </div>
+
+    <!-- MODAL: THÊM / SỬA ĐỀ THI & LINK -->
     <div id="modal-creator" class="modal-backdrop hidden">
         <div class="modal-box wide stack-md">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
-                <h3 style="font-size:17px; font-weight:800;">Thêm Đề Thi / Gắn Link Mới</h3>
+                <h3 id="creator-modal-heading" style="font-size:17px; font-weight:800;">Thêm Đề Thi / Gắn Link Mới</h3>
                 <button type="button" class="btn btn-outline btn-sm" onclick="closeCreatorModal()">✕</button>
             </div>
 
             <div class="grid-2">
                 <button type="button" id="choice-type-link" class="card" style="text-align:left; cursor:pointer; border:2px solid var(--primary); background:var(--primary-soft);" onclick="setCreatorType('link')">
-                    <div style="font-weight:700; font-size:14px; color:#1e3a8a;">1. Gắn Link Đề Thi (.html / Azota / Google Form)</div>
-                    <div style="font-size:12px; color:#475569; margin-top:4px;">Nhập đường dẫn tới file đề HTML trên GitHub hoặc link đề trực tuyến</div>
+                    <div style="font-weight:700; font-size:14px; color:#1e3a8a;">1. Gắn Link Đề HTML / Ngoài</div>
+                    <div style="font-size:12px; color:#475569; margin-top:4px;">Nhập đường dẫn tới file đề HTML trên GitHub (./001.html) hoặc link đề trực tuyến</div>
                 </button>
                 <button type="button" id="choice-type-quiz" class="card" style="text-align:left; cursor:pointer;" onclick="setCreatorType('quiz')">
                     <div style="font-weight:700; font-size:14px;">2. Tạo Đề Trắc Nghiệm Trực Tiếp</div>
@@ -773,7 +851,7 @@
                 </div>
                 <div>
                     <label class="field-label">Mô tả / Hướng dẫn</label>
-                    <input type="text" id="creator-desc" class="input" placeholder="VD: Làm xong bấm Xác nhận hoàn thành">
+                    <input type="text" id="creator-desc" class="input" placeholder="VD: Làm bài và bấm Nộp bài để tự động lưu điểm">
                 </div>
             </div>
 
@@ -782,7 +860,7 @@
                 <label class="field-label">Đường dẫn (URL) đề thi *</label>
                 <input type="text" id="creator-url" class="input" placeholder="VD: ./001.html hoặc https://azota.vn/...">
                 <p style="font-size:12px; color:var(--text-muted);">
-                    Gợi ý: Nếu tải tệp <strong>001.html</strong> lên cùng thư mục trên GitHub Pages, chỉ cần nhập <strong>./001.html</strong>.
+                    Gợi ý: Nếu tải tệp <strong>001.html</strong> lên cùng thư mục trên GitHub Pages, chỉ cần nhập <strong>./001.html</strong>. Khi học sinh mở đề, hệ thống tự điền tên/lớp và tự bóc tách điểm khi nộp bài.
                 </p>
             </div>
 
@@ -802,14 +880,17 @@
         </div>
     </div>
 
-    <!-- MODAL: HỌC SINH XÁC NHẬN HOÀN THÀNH LINK ĐỀ NGOÀI -->
+    <!-- MODAL: XÁC NHẬN ĐIỂM THỦ CÔNG CHO LINK ĐỀ BÊN THỨ 3 -->
     <div id="modal-link-done" class="modal-backdrop hidden">
         <div class="modal-box stack-md">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-                <h3 style="font-size:16px; font-weight:800;">Xác Nhận Hoàn Thành Link Đề</h3>
+                <h3 style="font-size:16px; font-weight:800;">Xác Nhận Điểm Thủ Công</h3>
                 <button type="button" class="btn btn-outline btn-sm" onclick="closeLinkDoneModal()">✕</button>
             </div>
             <div id="link-done-title" style="font-size:13px; font-weight:700; color:var(--primary); background:var(--primary-soft); padding:10px 12px; border-radius:10px;"></div>
+            <p style="font-size:12px; color:var(--text-muted);">
+                Dùng dự phòng khi làm bài trên trang bên ngoài (như Azota, Google Form) không tự gửi điểm về. Với file đề HTML trên cùng hệ thống, điểm được tự động ghi nhận ngay khi nộp.
+            </p>
             <div class="stack-sm">
                 <div>
                     <label class="field-label">Điểm số đạt được (thang 10) *</label>
@@ -839,11 +920,11 @@
         <!-- ================================================================= -->
         <section id="view-student" class="stack-lg">
             <div id="student-lobby" class="stack-lg">
-                <!-- Chọn học sinh có sẵn + Nhập thông tin trực tiếp -->
+                <!-- Khu vực thông tin học sinh -->
                 <div class="card stack-md">
                     <div style="display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:12px;">
                         <div style="flex:1; min-width:260px;">
-                            <label class="field-label" for="student-select">Chọn nhanh học sinh có sẵn trong danh sách lớp:</label>
+                            <label class="field-label" for="student-select">Chọn nhanh tên học sinh từ danh sách lớp (nếu có):</label>
                             <select id="student-select" class="select" onchange="handleStudentSelect()">
                                 <option value="">-- Tự nhập thông tin bên dưới / Chọn tên trong danh sách --</option>
                             </select>
@@ -881,7 +962,16 @@
                         <h2 style="font-size:18px; font-weight:800;">Danh Sách Đề Thi &amp; Link Bài Tập Theo Khối</h2>
                         <span id="student-grade-summary" style="font-size:12px; color:var(--text-muted); font-weight:700;"></span>
                     </div>
-                    <div id="student-grade-tabs" class="tabs-bar"></div>
+                    <div id="student-grade-tabs" class="tabs-bar">
+                        <button type="button" class="grade-tab active" onclick="selectStudentGrade('ALL')"><span>Tất cả Khối</span><span class="tab-count">4</span></button>
+                        <button type="button" class="grade-tab" onclick="selectStudentGrade('Khối 6')"><span>Khối 6</span><span class="tab-count">1</span></button>
+                        <button type="button" class="grade-tab" onclick="selectStudentGrade('Khối 7')"><span>Khối 7</span><span class="tab-count">0</span></button>
+                        <button type="button" class="grade-tab" onclick="selectStudentGrade('Khối 8')"><span>Khối 8</span><span class="tab-count">0</span></button>
+                        <button type="button" class="grade-tab" onclick="selectStudentGrade('Khối 9')"><span>Khối 9</span><span class="tab-count">1</span></button>
+                        <button type="button" class="grade-tab" onclick="selectStudentGrade('Khối 10')"><span>Khối 10</span><span class="tab-count">0</span></button>
+                        <button type="button" class="grade-tab" onclick="selectStudentGrade('Khối 11')"><span>Khối 11</span><span class="tab-count">0</span></button>
+                        <button type="button" class="grade-tab" onclick="selectStudentGrade('Khối 12')"><span>Khối 12</span><span class="tab-count">2</span></button>
+                    </div>
                     <div id="student-exams-grid" class="grid-cards"></div>
                 </div>
             </div>
@@ -909,7 +999,7 @@
         <!-- 2. CHẾ ĐỘ GIÁO VIÊN (ĐƯỢC KHÓA BẰNG MÃ PIN)                        -->
         <!-- ================================================================= -->
         <section id="view-teacher" class="hidden stack-lg">
-            <!-- Thanh điều hướng 4 Tab Giáo viên + 2 Nút hành động -->
+            <!-- Thanh điều hướng 4 Tab Giáo viên + 2 Nút hành động bên phải -->
             <div class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px;">
                 <div style="display:flex; flex-wrap:wrap; gap:8px;">
                     <button type="button" id="t-tab-exams" class="btn btn-soft-primary btn-sm" onclick="switchTeacherTab('exams')">
@@ -936,43 +1026,64 @@
                 <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
                     <div>
                         <h2 style="font-size:18px; font-weight:800;">Quản Lý Đề &amp; Link (Khối 6–12)</h2>
-                        <p style="font-size:12px; color:var(--text-muted);">Thêm đề trắc nghiệm trực tiếp hoặc gắn link đề HTML, sau đó tải tệp index.html mới để đưa lên GitHub</p>
+                        <p style="font-size:12px; color:var(--text-muted);">Thêm link đề HTML/ngoài hoặc soạn đề trắc nghiệm trực tiếp, sau đó tải tệp index.html mới để đưa lên GitHub</p>
                     </div>
-                    <button type="button" class="btn btn-primary" onclick="openCreatorModal()">+ Thêm Đề / Gắn Link Mới</button>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                        <button type="button" class="btn btn-soft-success" onclick="openCreatorModal('link')">+ Thêm Link đề HTML/Ngoài</button>
+                        <button type="button" class="btn btn-primary" onclick="openCreatorModal('quiz')">+ Tạo đề trắc nghiệm trực tiếp</button>
+                    </div>
                 </div>
 
-                <div id="teacher-grade-tabs" class="tabs-bar"></div>
+                <div id="teacher-grade-tabs" class="tabs-bar">
+                    <button type="button" class="grade-tab active" onclick="selectTeacherGrade('ALL')"><span>Tất cả Khối</span><span class="tab-count">4</span></button>
+                    <button type="button" class="grade-tab" onclick="selectTeacherGrade('Khối 6')"><span>Khối 6</span><span class="tab-count">1</span></button>
+                    <button type="button" class="grade-tab" onclick="selectTeacherGrade('Khối 7')"><span>Khối 7</span><span class="tab-count">0</span></button>
+                    <button type="button" class="grade-tab" onclick="selectTeacherGrade('Khối 8')"><span>Khối 8</span><span class="tab-count">0</span></button>
+                    <button type="button" class="grade-tab" onclick="selectTeacherGrade('Khối 9')"><span>Khối 9</span><span class="tab-count">1</span></button>
+                    <button type="button" class="grade-tab" onclick="selectTeacherGrade('Khối 10')"><span>Khối 10</span><span class="tab-count">0</span></button>
+                    <button type="button" class="grade-tab" onclick="selectTeacherGrade('Khối 11')"><span>Khối 11</span><span class="tab-count">0</span></button>
+                    <button type="button" class="grade-tab" onclick="selectTeacherGrade('Khối 12')"><span>Khối 12</span><span class="tab-count">2</span></button>
+                </div>
                 <div id="teacher-exams-grid" class="grid-cards"></div>
             </div>
 
             <!-- TAB 2: DANH SÁCH HỌC SINH & TIẾN ĐỘ -->
             <div id="t-panel-students" class="hidden stack-lg">
                 <div class="grid-2">
-                    <div class="card stack-md" style="height:fit-content;">
-                        <h3 style="font-size:16px; font-weight:800;">Thêm Học Sinh Mới</h3>
-                        <form onsubmit="handleAddStudent(event)" class="stack-sm">
-                            <div>
-                                <label class="field-label">Họ và tên học sinh *</label>
-                                <input type="text" id="stu-name" class="input" required placeholder="VD: Nguyễn Văn An">
-                            </div>
-                            <div>
-                                <label class="field-label">Lớp *</label>
-                                <input type="text" id="stu-class" class="input" required placeholder="VD: 12A1">
-                            </div>
-                            <div>
-                                <label class="field-label">Khối lớp *</label>
-                                <select id="stu-grade" class="select">
-                                    <option value="Khối 6">Khối 6</option>
-                                    <option value="Khối 7">Khối 7</option>
-                                    <option value="Khối 8">Khối 8</option>
-                                    <option value="Khối 9">Khối 9</option>
-                                    <option value="Khối 10">Khối 10</option>
-                                    <option value="Khối 11">Khối 11</option>
-                                    <option value="Khối 12" selected>Khối 12</option>
-                                </select>
-                            </div>
-                            <button type="submit" class="btn btn-primary" style="margin-top:4px;">Thêm vào danh sách</button>
-                        </form>
+                    <div class="stack-md" style="height:fit-content;">
+                        <div class="card stack-md">
+                            <h3 style="font-size:16px; font-weight:800;">Thêm Học Sinh Mới</h3>
+                            <form onsubmit="handleAddStudent(event)" class="stack-sm">
+                                <div>
+                                    <label class="field-label">Họ và tên học sinh *</label>
+                                    <input type="text" id="stu-name" class="input" required placeholder="VD: Nguyễn Văn An">
+                                </div>
+                                <div>
+                                    <label class="field-label">Lớp *</label>
+                                    <input type="text" id="stu-class" class="input" required placeholder="VD: 12A1">
+                                </div>
+                                <div>
+                                    <label class="field-label">Khối lớp *</label>
+                                    <select id="stu-grade" class="select">
+                                        <option value="Khối 6">Khối 6</option>
+                                        <option value="Khối 7">Khối 7</option>
+                                        <option value="Khối 8">Khối 8</option>
+                                        <option value="Khối 9">Khối 9</option>
+                                        <option value="Khối 10">Khối 10</option>
+                                        <option value="Khối 11">Khối 11</option>
+                                        <option value="Khối 12" selected>Khối 12</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="margin-top:4px;">Thêm vào danh sách</button>
+                            </form>
+                        </div>
+
+                        <div class="card stack-sm">
+                            <h3 style="font-size:15px; font-weight:800;">Nhập Nhanh Danh Sách Nhiều Dòng</h3>
+                            <p style="font-size:12px; color:var(--text-muted);">Mỗi dòng nhập theo mẫu: <strong>Họ tên - Lớp - Khối</strong></p>
+                            <textarea id="stu-bulk-input" class="textarea" rows="4" placeholder="Nguyễn Văn A - 12A1 - Khối 12&#10;Trần Thị B - 12A1 - Khối 12&#10;Lê Văn C - 9A - Khối 9"></textarea>
+                            <button type="button" class="btn btn-soft-primary btn-sm" onclick="handleBulkAddStudents()">Nhập danh sách hàng loạt</button>
+                        </div>
                     </div>
 
                     <div class="card stack-md">
@@ -986,7 +1097,7 @@
                                     <tr>
                                         <th>Họ và tên</th>
                                         <th>Lớp / Khối</th>
-                                        <th>Số bài đã làm</th>
+                                        <th>Tiến độ hoàn thành</th>
                                         <th>Điểm TB</th>
                                         <th style="text-align:right;">Xóa</th>
                                     </tr>
@@ -998,21 +1109,25 @@
                 </div>
             </div>
 
-            <!-- TAB 3: KẾT QUẢ LÀM BÀI (LỌC, TÌM KIẾM, XUẤT EXCEL .XLS & CSV UTF-8) -->
+            <!-- TAB 3: KẾT QUẢ LÀM BÀI -->
             <div id="t-panel-results" class="hidden stack-lg">
-                <!-- Thống kê nhanh -->
+                <!-- Thẻ thống kê nhanh -->
                 <div class="grid-stats">
                     <div class="card">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">TỔNG LƯỢT NỘP BÀI</div>
+                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">TỔNG LƯỢT NỘP</div>
                         <div id="res-stat-total" style="font-size:26px; font-weight:800; margin-top:4px;">0</div>
                     </div>
                     <div class="card">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">ĐIỂM TRUNG BÌNH CHUNG</div>
+                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">ĐIỂM TRUNG BÌNH</div>
                         <div id="res-stat-avg" style="font-size:26px; font-weight:800; color:var(--primary); margin-top:4px;">0.0</div>
                     </div>
                     <div class="card">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">SỐ HỌC SINH ĐÃ THAM GIA</div>
-                        <div id="res-stat-participants" style="font-size:26px; font-weight:800; color:var(--success); margin-top:4px;">0</div>
+                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">BÀI TỪ ĐỀ TRỰC TIẾP</div>
+                        <div id="res-stat-quiz-count" style="font-size:26px; font-weight:800; color:var(--primary); margin-top:4px;">0</div>
+                    </div>
+                    <div class="card">
+                        <div style="font-size:11px; color:var(--text-muted); font-weight:700;">BÀI TỪ LINK ĐỀ</div>
+                        <div id="res-stat-link-count" style="font-size:26px; font-weight:800; color:var(--success); margin-top:4px;">0</div>
                     </div>
                 </div>
 
@@ -1021,21 +1136,29 @@
                     <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
                         <div>
                             <h3 style="font-size:16px; font-weight:800;">Bảng Kết Quả Làm Bài Chi Tiết</h3>
-                            <p style="font-size:12px; color:var(--text-muted);">Tổng hợp kết quả từ đề trắc nghiệm trực tiếp và đề theo link</p>
+                            <p id="res-sync-status" style="font-size:12px; color:var(--text-muted);">
+                                Tự động nhận bài nộp từ đề trực tiếp, file link ngoài (.html) và đồng bộ từ Google Sheet.
+                            </p>
                         </div>
                         <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                            <button type="button" id="btn-sync-sheet" class="btn btn-primary btn-sm" onclick="syncResultsFromGoogleSheet(false)">
+                                Đồng bộ từ Google Sheet
+                            </button>
                             <button type="button" class="btn btn-success btn-sm" onclick="exportFilteredResultsToXLS()">
                                 Xuất Excel (.xls)
                             </button>
                             <button type="button" class="btn btn-soft-primary btn-sm" onclick="exportFilteredResultsToCSV()">
                                 Xuất CSV chuẩn UTF-8
                             </button>
+                            <button type="button" class="btn btn-soft-danger btn-sm" onclick="clearFilteredResults()">
+                                Xóa kết quả đang lọc
+                            </button>
                         </div>
                     </div>
 
                     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; background:var(--bg-page); padding:14px; border-radius:12px; border:1px solid var(--border-color);">
                         <div>
-                            <label class="field-label" for="res-search-input">Tìm kiếm học sinh / lớp / đề</label>
+                            <label class="field-label" for="res-search-input">Tìm kiếm Tên HS / Lớp / Tên đề</label>
                             <input type="text" id="res-search-input" class="input" placeholder="Nhập tên HS, lớp hoặc tên đề..." oninput="renderResultsTab()">
                         </div>
                         <div>
@@ -1054,9 +1177,9 @@
                         <div>
                             <label class="field-label" for="res-filter-type">Lọc theo Loại đề</label>
                             <select id="res-filter-type" class="select" onchange="renderResultsTab()">
-                                <option value="ALL">Tất cả loại</option>
-                                <option value="quiz">Trắc nghiệm trực tiếp</option>
-                                <option value="link">Link đề ngoài</option>
+                                <option value="ALL">Tất cả</option>
+                                <option value="quiz">Đề trực tiếp</option>
+                                <option value="link">Link đề</option>
                             </select>
                         </div>
                     </div>
@@ -1069,12 +1192,12 @@
                                     <th>Họ và tên</th>
                                     <th>Lớp</th>
                                     <th>Khối</th>
-                                    <th>Tên đề thi</th>
+                                    <th>Tên đề</th>
                                     <th>Loại đề</th>
                                     <th>Điểm đạt được</th>
                                     <th>Số câu đúng</th>
                                     <th>Thời gian nộp</th>
-                                    <th style="text-align:right;">Xóa</th>
+                                    <th>Chi tiết / Hành động</th>
                                 </tr>
                             </thead>
                             <tbody id="results-tbody"></tbody>
@@ -1091,7 +1214,7 @@
                         <div>
                             <h3 style="font-size:16px; font-weight:800;">Cấu Hình Google Apps Script Web App</h3>
                             <p style="font-size:12px; color:var(--text-muted);">
-                                Tự động gửi kết quả bài làm (Họ tên, Lớp, Khối, Tên đề, Điểm, Số câu đúng, Chi tiết) về Google Sheet của bạn.
+                                Tự động thu thập kết quả bài làm về Google Sheet và đồng bộ ngược lại Tab 3 của Giáo viên.
                             </p>
                         </div>
                         <span id="apps-script-status-badge" class="badge badge-todo">Chưa cấu hình URL</span>
@@ -1104,10 +1227,16 @@
 
                     <div class="stack-sm" style="background:var(--bg-page); padding:14px; border-radius:12px; border:1px solid var(--border-color);">
                         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
-                            <span style="font-size:12px; font-weight:700; color:#334155;">Đoạn mã JavaScript mẫu dán vào các file đề .html rời (như 001.html):</span>
-                            <button type="button" class="btn btn-soft-primary btn-sm" onclick="copyExternalSnippet()">Sao chép mã kết nối</button>
+                            <span style="font-size:12px; font-weight:700; color:#334155;">Mã Google Apps Script hoàn chỉnh (gồm cả doPost nhận bài và doGet đồng bộ tự động vào Tab 3):</span>
+                            <button type="button" class="btn btn-soft-success btn-sm" onclick="copyAppsScriptCode()">Sao chép mã Apps Script</button>
                         </div>
-                        <textarea id="external-html-snippet" class="textarea" rows="11" readonly style="font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size:12px; background:#fff;"></textarea>
+                        <textarea id="apps-script-gs-snippet" class="textarea" rows="16" readonly style="font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size:12px; background:#fff;"></textarea>
+                    </div>
+
+                    <div style="background:var(--primary-soft); border:1px solid #bfdbfe; padding:14px; border-radius:12px; font-size:13px; color:#1e3a8a;">
+                        <strong>Hướng dẫn đưa bản cập nhật lên GitHub Pages:</strong><br>
+                        1. Sau khi thêm đề, cấu hình URL Apps Script hoặc đổi mã PIN, nhấn nút <strong>Tải tệp index.html mới</strong> ở góc trên bên phải.<br>
+                        2. Truy cập kho chứa trên GitHub $\rightarrow$ <strong>Add file</strong> $\rightarrow$ <strong>Upload files</strong> $\rightarrow$ tải tệp <code>index.html</code> vừa lưu lên đè tệp cũ và nhấn <strong>Commit changes</strong>.
                     </div>
                 </div>
 
@@ -1116,7 +1245,7 @@
                     <div>
                         <h3 style="font-size:16px; font-weight:800;">Đổi Mã PIN Giáo Viên</h3>
                         <p style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-                            Mã mặc định ban đầu là <strong>123456</strong>. Sau khi đổi, bấm <strong>Tải tệp index.html mới</strong> để lưu lên GitHub.
+                            Sau khi lưu mã PIN mới, bấm <strong>Tải tệp index.html mới</strong> để cập nhật lên GitHub.
                         </p>
                     </div>
                     <form onsubmit="handleChangePin(event)" class="stack-sm">
@@ -1137,22 +1266,24 @@
     </main>
 
     <footer class="app-footer">
-        EduTrack Pro &copy; 2026 — Hệ thống quản lý đề thi theo Khối &amp; Theo dõi tiến độ học sinh.
+        EduTrack Pro &copy; 2026 — Quản lý đề thi theo Khối &amp; Theo dõi tiến độ học sinh.
     </footer>
 
     <script>
-        var STORAGE_KEY = 'edutrack_pro_v3_selfcontained';
+        var STORAGE_KEY = 'edutrack_pro_v5_selfcontained';
         var SHARED_STUDENT_KEY = 'edutrack_student_info';
+        var SHARED_RESULTS_KEY = 'edutrack_shared_results';
+        var BROADCAST_CHANNEL_NAME = 'edutrack_results_channel';
         var GRADES = ['Khối 6', 'Khối 7', 'Khối 8', 'Khối 9', 'Khối 10', 'Khối 11', 'Khối 12'];
 
-        /* Lớp lưu trữ an toàn tự động fallback sang RAM khi localStorage bị chặn */
-        var ramStorage = {};
+        /* Lưu trữ dự phòng trên RAM khi localStorage bị chặn trong sandboxed iframe */
+        var memoryStore = {};
 
         function safeGetItem(key) {
             try {
                 return window.localStorage.getItem(key);
             } catch (err) {
-                return Object.prototype.hasOwnProperty.call(ramStorage, key) ? ramStorage[key] : null;
+                return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
             }
         }
 
@@ -1160,7 +1291,7 @@
             try {
                 window.localStorage.setItem(key, value);
             } catch (err) {
-                ramStorage[key] = value;
+                memoryStore[key] = value;
             }
         }
 
@@ -1177,9 +1308,13 @@
             return normalizeAppState({});
         }
 
-        /* Chuẩn hóa dữ liệu đảm bảo không bao giờ lỗi render dù dữ liệu cũ thiếu trường */
+        /* Chuẩn hóa trạng thái dữ liệu an toàn */
         function normalizeAppState(raw) {
             var src = (raw && typeof raw === 'object') ? raw : {};
+            var cfg = (src.config && typeof src.config === 'object') ? src.config : {};
+
+            var pinVal = String(cfg.pin || src.pin || '123456');
+            var scriptUrlVal = String(cfg.scriptUrl !== undefined ? cfg.scriptUrl : (src.scriptUrl || ''));
 
             var students = Array.isArray(src.students) ? src.students.filter(function(s) {
                 return s && typeof s === 'object' && s.name;
@@ -1214,200 +1349,231 @@
                 }) : [];
 
                 return {
-                    id: String(ex.id || ('EXAM_' + i)),
+                    id: String(ex.id || ('EXAM_' + (100 + i))),
                     type: ex.type === 'link' ? 'link' : 'quiz',
                     grade: GRADES.indexOf(ex.grade) !== -1 ? ex.grade : 'Khối 12',
                     title: String(ex.title || 'Đề thi'),
-                    duration: parseInt(ex.duration, 10) > 0 ? parseInt(ex.duration, 10) : 45,
+                    duration: parseInt(ex.duration, 10) || 45,
                     url: String(ex.url || ''),
                     description: String(ex.description || ''),
                     questions: qs
                 };
             }) : [];
 
-            var submissions = Array.isArray(src.submissions) ? src.submissions.filter(function(sb) {
-                return sb && typeof sb === 'object' && (sb.examId || sb.tenDe);
-            }).map(function(sb, i) {
-                var linkedExam = exams.find(function(e) { return e.id === sb.examId; });
-                var linkedStu = students.find(function(s) { return s.id === sb.studentId; });
+            var rawResults = Array.isArray(src.results)
+                ? src.results
+                : (Array.isArray(src.submissions) ? src.submissions : []);
 
-                var rawScore = (sb.diem !== undefined) ? sb.diem : sb.score;
-                var parsedScore = (rawScore !== null && rawScore !== '' && !isNaN(parseFloat(rawScore)))
-                    ? parseFloat(rawScore)
-                    : null;
-
-                var typeVal = sb.loaiDe || (linkedExam ? linkedExam.type : 'quiz');
-                if (typeVal !== 'link' && typeVal !== 'quiz') typeVal = 'quiz';
-
-                var gradeVal = sb.khoi || (linkedExam ? linkedExam.grade : (linkedStu ? linkedStu.grade : 'Khối 12'));
-                if (GRADES.indexOf(gradeVal) === -1) gradeVal = 'Khối 12';
+            var results = rawResults.filter(function(sb) {
+                return sb && typeof sb === 'object' && (sb.hoTen || sb.tenDe);
+            }).map(function(sb) {
+                var rawScore = (sb.diem !== undefined && sb.diem !== null && sb.diem !== '') ? parseFloat(sb.diem) : null;
+                var hoTen = String(sb.hoTen || 'Học sinh');
+                var lop = String(sb.lop || '');
+                var examId = String(sb.examId || '');
+                var thoiGianNop = String(sb.thoiGianNop || '');
+                var subId = sb.submissionId || sb.id || buildFallbackSubmissionId(examId, hoTen, lop, thoiGianNop, sb.tenDe);
 
                 return {
-                    id: String(sb.id || ('SUB_' + i)),
+                    submissionId: String(subId),
                     studentId: String(sb.studentId || ''),
-                    hoTen: String(sb.hoTen || (linkedStu ? linkedStu.name : 'Học sinh')),
-                    lop: String(sb.lop || (linkedStu ? linkedStu.className : '')),
-                    khoi: gradeVal,
-                    examId: String(sb.examId || ''),
-                    tenDe: String(sb.tenDe || (linkedExam ? linkedExam.title : 'Đề thi')),
-                    loaiDe: typeVal,
-                    diem: parsedScore,
-                    soCauDung: String(sb.soCauDung || sb.note || ''),
-                    thoiGianNop: String(sb.thoiGianNop || sb.submittedAt || ''),
-                    chiTiet: String(sb.chiTiet || sb.note || '')
+                    hoTen: hoTen,
+                    lop: lop,
+                    khoi: GRADES.indexOf(sb.khoi) !== -1 ? sb.khoi : 'Khối 12',
+                    examId: examId,
+                    tenDe: String(sb.tenDe || 'Đề thi'),
+                    loaiDe: sb.loaiDe === 'link' ? 'link' : 'quiz',
+                    diem: (rawScore !== null && !isNaN(rawScore)) ? rawScore : null,
+                    soCauDung: String(sb.soCauDung || ''),
+                    thoiGianNop: thoiGianNop,
+                    chiTiet: String(sb.chiTiet || '')
                 };
-            }) : [];
-
-            var pinVal = (src.pin && String(src.pin).trim().length >= 4)
-                ? String(src.pin).trim()
-                : ((src.teacherPin && String(src.teacherPin).trim().length >= 4) ? String(src.teacherPin).trim() : '123456');
-
-            var urlVal = typeof src.scriptUrl === 'string'
-                ? src.scriptUrl.trim()
-                : (typeof src.appsScriptUrl === 'string' ? src.appsScriptUrl.trim() : '');
+            });
 
             return {
+                grades: GRADES.slice(),
+                config: {
+                    pin: pinVal,
+                    scriptUrl: scriptUrlVal
+                },
                 pin: pinVal,
-                scriptUrl: urlVal,
+                scriptUrl: scriptUrlVal,
                 students: students,
                 exams: exams,
-                submissions: submissions
+                results: results
             };
         }
 
-        var appState = {
-            pin: '123456',
-            scriptUrl: '',
-            students: [],
-            exams: [],
-            submissions: []
-        };
+        function buildFallbackSubmissionId(examId, hoTen, lop, thoiGianNop, tenDe) {
+            var timeMinute = String(thoiGianNop || '').slice(0, 16);
+            return [
+                String(examId || tenDe || '').trim().toLowerCase(),
+                String(hoTen || '').trim().toLowerCase(),
+                String(lop || '').trim().toLowerCase(),
+                timeMinute
+            ].join('|');
+        }
 
+        /* Biến trạng thái toàn cục */
+        var appState = readSeedData();
         var sharedStudent = {
+            name: '',
+            className: '',
+            grade: 'Khối 12',
             hoTen: '',
             lop: '',
             khoi: 'Khối 12'
         };
-
         var isTeacherUnlocked = false;
         var activeTeacherTab = 'exams';
+        var selectedStudentId = '';
         var studentSelectedGrade = 'ALL';
         var teacherSelectedGrade = 'ALL';
-        var selectedStudentId = '';
-
         var creatorModeType = 'link';
+        var editingExamId = null;
         var pendingLinkDoneExamId = null;
+        var resultsBroadcastChannel = null;
+
+        /* Trạng thái giám sát Iframe Cách 1 */
+        var iframeMonitorState = {
+            examId: null,
+            examTitle: '',
+            examGrade: '',
+            studentName: '',
+            studentClass: '',
+            submittedClicked: false,
+            captured: false,
+            observer: null,
+            pollTimer: null,
+            initialTextSnapshot: ''
+        };
 
         var currentQuiz = null;
         var currentQuizAnswers = [];
-        var isQuizFinished = false;
-        var quizRemainingSec = 0;
         var quizTimerInterval = null;
-
-        function initAppState() {
-            var seed = readSeedData();
-            var rawSaved = safeGetItem(STORAGE_KEY);
-            if (rawSaved) {
-                try {
-                    var parsed = JSON.parse(rawSaved);
-                    var norm = normalizeAppState(parsed);
-                    if (norm.exams.length === 0 && seed.exams.length > 0) norm.exams = seed.exams;
-                    if (norm.students.length === 0 && seed.students.length > 0) norm.students = seed.students;
-                    if (norm.submissions.length === 0 && seed.submissions.length > 0) norm.submissions = seed.submissions;
-                    if (!norm.scriptUrl && seed.scriptUrl) norm.scriptUrl = seed.scriptUrl;
-                    appState = norm;
-                } catch (e) {
-                    appState = seed;
-                    persistState();
-                }
-            } else {
-                appState = seed;
-                persistState();
-            }
-
-            loadSharedStudent();
-        }
+        var quizRemainingSec = 0;
+        var isQuizFinished = false;
 
         function persistState() {
-            safeSetItem(STORAGE_KEY, JSON.stringify(appState));
-        }
-
-        /* ===================================================================== */
-        /* CHIA SẺ THÔNG TIN HỌC SINH (edutrack_student_info) & QUERY PARAMS     */
-        /* ===================================================================== */
-        function loadSharedStudent() {
-            var raw = safeGetItem(SHARED_STUDENT_KEY);
-            if (raw) {
-                try {
-                    var parsed = JSON.parse(raw);
-                    if (parsed && typeof parsed === 'object') {
-                        sharedStudent.hoTen = String(parsed.hoTen || parsed.name || '').trim();
-                        sharedStudent.lop = String(parsed.lop || parsed.className || '').trim();
-                        var g = parsed.khoi || parsed.grade;
-                        sharedStudent.khoi = GRADES.indexOf(g) !== -1 ? g : 'Khối 12';
-                    }
-                } catch (e) {}
-            }
-
+            appState.pin = appState.config.pin;
+            appState.scriptUrl = appState.config.scriptUrl;
             try {
-                var params = new URLSearchParams(window.location.search || '');
-                if (params.get('hoTen')) sharedStudent.hoTen = params.get('hoTen').trim();
-                if (params.get('lop')) sharedStudent.lop = params.get('lop').trim();
-                var qGrade = params.get('khoi');
-                if (qGrade && GRADES.indexOf(qGrade) !== -1) sharedStudent.khoi = qGrade;
+                safeSetItem(STORAGE_KEY, JSON.stringify(appState));
             } catch (e) {}
-
-            saveSharedStudent();
-            var nameEl = document.getElementById('student-quick-name');
-            var classEl = document.getElementById('student-quick-class');
-            var gradeEl = document.getElementById('student-quick-grade');
-            if (nameEl) nameEl.value = sharedStudent.hoTen;
-            if (classEl) classEl.value = sharedStudent.lop;
-            if (gradeEl) gradeEl.value = sharedStudent.khoi;
         }
 
         function saveSharedStudent() {
+            var validGrade = GRADES.indexOf(sharedStudent.khoi) !== -1 ? sharedStudent.khoi : 'Khối 12';
             var payload = {
-                hoTen: sharedStudent.hoTen,
-                lop: sharedStudent.lop,
-                khoi: sharedStudent.khoi,
-                name: sharedStudent.hoTen,
-                className: sharedStudent.lop,
-                grade: sharedStudent.khoi
+                name: sharedStudent.hoTen || '',
+                className: sharedStudent.lop || '',
+                grade: validGrade,
+                hoTen: sharedStudent.hoTen || '',
+                lop: sharedStudent.lop || '',
+                khoi: validGrade
             };
-            safeSetItem(SHARED_STUDENT_KEY, JSON.stringify(payload));
+            sharedStudent = payload;
+            try {
+                safeSetItem(SHARED_STUDENT_KEY, JSON.stringify(payload));
+            } catch (e) {}
         }
 
-        function syncSharedStudentInfo(filterGradeTab) {
-            var nameEl = document.getElementById('student-quick-name');
-            var classEl = document.getElementById('student-quick-class');
-            var gradeEl = document.getElementById('student-quick-grade');
+        function loadSharedStudent() {
+            try {
+                var raw = safeGetItem(SHARED_STUDENT_KEY);
+                if (raw) {
+                    var parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        var h = String(parsed.hoTen || parsed.name || '').trim();
+                        var l = String(parsed.lop || parsed.className || '').trim();
+                        var k = String(parsed.khoi || parsed.grade || 'Khối 12').trim();
+                        if (GRADES.indexOf(k) === -1) k = 'Khối 12';
+                        sharedStudent = {
+                            name: h,
+                            className: l,
+                            grade: k,
+                            hoTen: h,
+                            lop: l,
+                            khoi: k
+                        };
+                    }
+                }
+            } catch (e) {}
 
-            sharedStudent.hoTen = nameEl ? nameEl.value.trim() : '';
-            sharedStudent.lop = classEl ? classEl.value.trim() : '';
-            sharedStudent.khoi = (gradeEl && GRADES.indexOf(gradeEl.value) !== -1) ? gradeEl.value : 'Khối 12';
+            var inpName = document.getElementById('student-quick-name');
+            var inpClass = document.getElementById('student-quick-class');
+            var selGrade = document.getElementById('student-quick-grade');
+            if (inpName) inpName.value = sharedStudent.hoTen;
+            if (inpClass) inpClass.value = sharedStudent.lop;
+            if (selGrade) selGrade.value = sharedStudent.khoi;
+        }
+
+        function syncSharedStudentInfo(filterByGrade) {
+            var inpName = document.getElementById('student-quick-name');
+            var inpClass = document.getElementById('student-quick-class');
+            var selGrade = document.getElementById('student-quick-grade');
+
+            sharedStudent.hoTen = inpName ? inpName.value.trim() : '';
+            sharedStudent.lop = inpClass ? inpClass.value.trim() : '';
+            sharedStudent.khoi = (selGrade && GRADES.indexOf(selGrade.value) !== -1) ? selGrade.value : 'Khối 12';
             saveSharedStudent();
 
-            if (filterGradeTab === true) {
+            if (filterByGrade) {
                 studentSelectedGrade = sharedStudent.khoi;
                 renderStudentGradeTabs();
             }
             renderStudentExamsGrid();
         }
 
-        /* Gắn query parameters (?hoTen=...&lop=...&khoi=...&tenDe=...&scriptUrl=...) an toàn */
-        function buildExamLaunchUrl(rawUrl, examGrade, examTitle) {
+        function initAppState() {
+            var seed = readSeedData();
+            var savedRaw = safeGetItem(STORAGE_KEY);
+            if (savedRaw) {
+                try {
+                    var saved = normalizeAppState(JSON.parse(savedRaw));
+                    if ((!saved.config.scriptUrl || saved.config.scriptUrl === '') && seed.config.scriptUrl) {
+                        saved.config.scriptUrl = seed.config.scriptUrl;
+                        saved.scriptUrl = seed.config.scriptUrl;
+                    }
+                    if ((!saved.exams || saved.exams.length === 0) && seed.exams.length > 0) {
+                        saved.exams = seed.exams;
+                    }
+                    if ((!saved.students || saved.students.length === 0) && seed.students.length > 0) {
+                        saved.students = seed.students;
+                    }
+                    appState = saved;
+                } catch (e) {
+                    appState = seed;
+                }
+            } else {
+                appState = seed;
+            }
+            persistState();
+            loadSharedStudent();
+        }
+
+        /* Nối query parameters chuẩn cho đề link ngoài */
+        function buildExamLaunchUrl(rawUrl, examGrade, examTitle, examId) {
             var cleanUrl = String(rawUrl || '').trim();
             if (!cleanUrl) return '#';
+
+            var returnUrl = '';
+            try {
+                returnUrl = window.location.href.split('#')[0].split('?')[0];
+            } catch (e) {}
 
             var params = [
                 'hoTen=' + encodeURIComponent(sharedStudent.hoTen || ''),
                 'lop=' + encodeURIComponent(sharedStudent.lop || ''),
                 'khoi=' + encodeURIComponent(examGrade || sharedStudent.khoi || ''),
+                'examId=' + encodeURIComponent(examId || ''),
                 'tenDe=' + encodeURIComponent(examTitle || '')
             ];
-            if (appState.scriptUrl) {
-                params.push('scriptUrl=' + encodeURIComponent(appState.scriptUrl));
+            if (appState.config.scriptUrl) {
+                params.push('scriptUrl=' + encodeURIComponent(appState.config.scriptUrl));
+            }
+            if (returnUrl) {
+                params.push('returnUrl=' + encodeURIComponent(returnUrl));
             }
 
             var hashPos = cleanUrl.indexOf('#');
@@ -1418,17 +1584,454 @@
             return basePart + sep + params.join('&') + hashPart;
         }
 
+        /* ===================================================================== */
+        /* CƠ CHẾ TỰ ĐỘNG GIÁM SÁT IFRAME CÁCH 1 (AUTO-BRIDGE IFRAME MONITOR)     */
+        /* ===================================================================== */
+        function cleanupIframeMonitor() {
+            if (iframeMonitorState.observer) {
+                try { iframeMonitorState.observer.disconnect(); } catch (e) {}
+                iframeMonitorState.observer = null;
+            }
+            if (iframeMonitorState.pollTimer) {
+                clearInterval(iframeMonitorState.pollTimer);
+                iframeMonitorState.pollTimer = null;
+            }
+            iframeMonitorState.examId = null;
+            iframeMonitorState.submittedClicked = false;
+            iframeMonitorState.captured = false;
+            iframeMonitorState.initialTextSnapshot = '';
+        }
+
+        function setIframeMonitorBadge(text, isCaptured) {
+            var badge = document.getElementById('iframe-monitor-status');
+            if (!badge) return;
+            badge.textContent = text;
+            if (isCaptured) badge.classList.add('captured');
+            else badge.classList.remove('captured');
+        }
+
+        function autoFillStudentInsideIframe(doc) {
+            if (!doc) return;
+            try {
+                var inputs = doc.querySelectorAll('input[type="text"], input:not([type]), input[type="search"]');
+                for (var i = 0; i < inputs.length; i++) {
+                    var inp = inputs[i];
+                    if (inp.disabled || inp.readOnly) continue;
+                    var meta = (
+                        (inp.name || '') + ' ' +
+                        (inp.id || '') + ' ' +
+                        (inp.placeholder || '') + ' ' +
+                        (inp.getAttribute('aria-label') || '')
+                    ).toLowerCase();
+
+                    var currentVal = String(inp.value || '').trim();
+                    if (!currentVal && sharedStudent.hoTen && (
+                        meta.indexOf('hoten') !== -1 ||
+                        meta.indexOf('ho_ten') !== -1 ||
+                        meta.indexOf('họ tên') !== -1 ||
+                        meta.indexOf('họ và tên') !== -1 ||
+                        meta.indexOf('ten') !== -1 ||
+                        meta.indexOf('name') !== -1
+                    ) && meta.indexOf('lop') === -1 && meta.indexOf('class') === -1 && meta.indexOf('de') === -1) {
+                        inp.value = sharedStudent.hoTen;
+                        inp.dispatchEvent(new Event('input', { bubbles: true }));
+                        inp.dispatchEvent(new Event('change', { bubbles: true }));
+                    } else if (!currentVal && sharedStudent.lop && (
+                        meta.indexOf('lop') !== -1 ||
+                        meta.indexOf('lớp') !== -1 ||
+                        meta.indexOf('class') !== -1
+                    )) {
+                        inp.value = sharedStudent.lop;
+                        inp.dispatchEvent(new Event('input', { bubbles: true }));
+                        inp.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function parseScoreFromIframeText(text) {
+            if (!text) return null;
+            var cleaned = String(text).replace(/\s+/g, ' ');
+
+            /* 1. Nhận diện số câu đúng: "17/20", "Đúng 8/10 câu", "Số câu đúng: 15/20" */
+            var correctStr = '';
+            var correctPatterns = [
+                /(?:số câu đúng|câu đúng|đúng)\s*:?\s*(\d{1,3})\s*\/\s*(\d{1,3})/i,
+                /(\d{1,3})\s*\/\s*(\d{1,3})\s*(?:câu|questions)/i
+            ];
+            for (var c = 0; c < correctPatterns.length; c++) {
+                var cm = cleaned.match(correctPatterns[c]);
+                if (cm) {
+                    correctStr = cm[1] + '/' + cm[2];
+                    break;
+                }
+            }
+
+            /* 2. Nhận diện điểm số: "Điểm: 8.5", "Điểm số: 9/10", "Score: 85", "Tổng điểm: 10", "Kết quả: 8.0" */
+            var scorePatterns = [
+                /(?:tổng điểm|điểm số|điểm đạt được|điểm|score|kết quả)\s*:?\s*(\d+(?:[.,]\d+)?)\s*(?:\/\s*(10|100))?/i,
+                /(\d+(?:[.,]\d+)?)\s*(?:điểm|points?)\b/i
+            ];
+
+            var scoreVal = null;
+            for (var s = 0; s < scorePatterns.length; s++) {
+                var sm = cleaned.match(scorePatterns[s]);
+                if (sm) {
+                    var num = parseFloat(sm[1].replace(',', '.'));
+                    if (!isNaN(num) && num >= 0 && num <= 100) {
+                        scoreVal = num;
+                        break;
+                    }
+                }
+            }
+
+            if (scoreVal === null && !correctStr) return null;
+
+            return {
+                diem: scoreVal,
+                soCauDung: correctStr
+            };
+        }
+
+        function inspectIframeForResult(doc) {
+            if (!doc || iframeMonitorState.captured) return;
+            try {
+                var bodyText = doc.body ? (doc.body.innerText || doc.body.textContent || '') : '';
+                if (!bodyText) return;
+
+                /* Chỉ quét khi học sinh đã bấm nút nộp bài HOẶC nội dung kết quả mới xuất hiện khác lúc mới tải */
+                var hasNewContent = bodyText !== iframeMonitorState.initialTextSnapshot;
+                var hasResultCue = /(kết quả|chúc mừng|hoàn thành bài|bài làm của bạn|tổng điểm|điểm số|score)/i.test(bodyText);
+
+                if (!iframeMonitorState.submittedClicked && !(hasNewContent && hasResultCue)) {
+                    return;
+                }
+
+                /* Ưu tiên quét các phần tử hiển thị kết quả/điểm nổi bật trước */
+                var candidateNodes = doc.querySelectorAll(
+                    '[id*="result" i], [class*="result" i], [id*="score" i], [class*="score" i], ' +
+                    '[id*="diem" i], [class*="diem" i], [id*="ketqua" i], [class*="ketqua" i], ' +
+                    '.modal, [role="dialog"], h1, h2, h3, strong, p, div'
+                );
+
+                var parsed = null;
+                for (var i = 0; i < candidateNodes.length; i++) {
+                    var node = candidateNodes[i];
+                    var nodeTxt = (node.innerText || '').trim();
+                    if (!nodeTxt || nodeTxt.length > 350) continue;
+                    var res = parseScoreFromIframeText(nodeTxt);
+                    if (res && (res.diem !== null || res.soCauDung)) {
+                        parsed = res;
+                        break;
+                    }
+                }
+
+                if (!parsed && iframeMonitorState.submittedClicked) {
+                    parsed = parseScoreFromIframeText(bodyText);
+                }
+
+                if (parsed && (parsed.diem !== null || parsed.soCauDung)) {
+                    iframeMonitorState.captured = true;
+                    var scoreLabel = parsed.diem !== null ? ('Điểm: ' + parsed.diem) : ('Đúng: ' + parsed.soCauDung);
+                    setIframeMonitorBadge('Đã tự động ghi nhận (' + scoreLabel + ')', true);
+
+                    ingestExternalSubmission({
+                        submissionId: 'SUB_IFRAME_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                        examId: iframeMonitorState.examId,
+                        hoTen: iframeMonitorState.studentName || sharedStudent.hoTen || 'Học sinh',
+                        lop: iframeMonitorState.studentClass || sharedStudent.lop || '',
+                        khoi: iframeMonitorState.examGrade || sharedStudent.khoi || 'Khối 12',
+                        tenDe: iframeMonitorState.examTitle || 'Đề thi HTML',
+                        loaiDe: 'link',
+                        diem: parsed.diem,
+                        soCauDung: parsed.soCauDung || 'Hoàn thành',
+                        thoiGianNop: getNowStr(),
+                        chiTiet: 'Tự động bóc tách từ khung làm bài'
+                    }, { silent: false });
+
+                    refreshUIAfterSubmission();
+                }
+            } catch (e) {}
+        }
+
+        function attachIframeAutoMonitor(frameEl) {
+            if (!frameEl) return;
+            try {
+                var win = frameEl.contentWindow;
+                var doc = frameEl.contentDocument || (win && win.document);
+                if (!doc || !doc.body) {
+                    setIframeMonitorBadge('Đề chạy ở chế độ bảo mật ngoài', false);
+                    return;
+                }
+
+                iframeMonitorState.initialTextSnapshot = doc.body.innerText || doc.body.textContent || '';
+                autoFillStudentInsideIframe(doc);
+
+                /* Lắng nghe click các nút Nộp bài / Hoàn thành / Chấm điểm / Submit / Finish / Kết thúc */
+                doc.addEventListener('click', function(ev) {
+                    var target = ev.target && ev.target.closest ? ev.target.closest('button, input[type="submit"], input[type="button"], a') : ev.target;
+                    if (!target) return;
+                    var btnLabel = (target.innerText || target.value || target.textContent || '').trim();
+                    if (/(nộp bài|hoàn thành|chấm điểm|submit|finish|kết thúc)/i.test(btnLabel)) {
+                        iframeMonitorState.submittedClicked = true;
+                        setIframeMonitorBadge('Đã bấm nộp bài — đang đọc điểm...', false);
+                        setTimeout(function() { inspectIframeForResult(doc); }, 250);
+                        setTimeout(function() { inspectIframeForResult(doc); }, 900);
+                        setTimeout(function() { inspectIframeForResult(doc); }, 2000);
+                    }
+                }, true);
+
+                /* Theo dõi thay đổi DOM sau khi nộp bài */
+                if (iframeMonitorState.observer) {
+                    try { iframeMonitorState.observer.disconnect(); } catch (e) {}
+                }
+                iframeMonitorState.observer = new MutationObserver(function() {
+                    if (!iframeMonitorState.captured) {
+                        inspectIframeForResult(doc);
+                    }
+                });
+                iframeMonitorState.observer.observe(doc.body, {
+                    childList: true,
+                    subtree: true,
+                    characterData: true,
+                    attributes: true,
+                    attributeFilter: ['style', 'class', 'hidden']
+                });
+
+                if (iframeMonitorState.pollTimer) clearInterval(iframeMonitorState.pollTimer);
+                iframeMonitorState.pollTimer = setInterval(function() {
+                    if (!iframeMonitorState.captured) {
+                        inspectIframeForResult(doc);
+                    }
+                }, 1200);
+            } catch (err) {
+                setIframeMonitorBadge('Đang mở link ngoài (dùng nút Xác nhận nếu cần)', false);
+            }
+        }
+
+        /* ===================================================================== */
+        /* THU KẾT QUẢ ĐA KÊNH (BroadcastChannel, Storage, postMessage, URL)     */
+        /* ===================================================================== */
+        function ingestExternalSubmission(rawItem, options) {
+            if (!rawItem || typeof rawItem !== 'object') return false;
+            var opts = options || {};
+
+            var tenDe = String(rawItem.tenDe || rawItem.examTitle || rawItem.title || '').trim();
+            var hoTen = String(rawItem.hoTen || rawItem.studentName || rawItem.name || sharedStudent.hoTen || '').trim();
+            if (!tenDe && !hoTen) return false;
+            if (!hoTen) hoTen = 'Học sinh';
+            if (!tenDe) tenDe = 'Đề thi HTML rời';
+
+            var lop = String(rawItem.lop || rawItem.className || sharedStudent.lop || '').trim();
+            var khoi = String(rawItem.khoi || rawItem.grade || sharedStudent.khoi || 'Khối 12').trim();
+            if (GRADES.indexOf(khoi) === -1) khoi = 'Khối 12';
+
+            var rawScore = (rawItem.diem !== undefined && rawItem.diem !== null) ? rawItem.diem : rawItem.score;
+            var parsedScore = (rawScore !== '' && rawScore !== null && rawScore !== undefined && !isNaN(parseFloat(rawScore)))
+                ? parseFloat(rawScore)
+                : null;
+
+            var thoiGianNop = String(rawItem.thoiGianNop || rawItem.submittedAt || getNowStr()).trim();
+            var soCauDung = String(rawItem.soCauDung || rawItem.correctCount || '').trim();
+            var chiTiet = String(rawItem.chiTiet || rawItem.note || 'Tự động nộp từ file đề HTML').trim();
+
+            var matchedExam = appState.exams.find(function(ex) {
+                return (rawItem.examId && ex.id === rawItem.examId) ||
+                    (ex.title && ex.title.toLowerCase() === tenDe.toLowerCase());
+            });
+
+            var resolvedExamId = matchedExam ? matchedExam.id : String(rawItem.examId || '');
+            var resolvedTitle = matchedExam ? matchedExam.title : tenDe;
+            var resolvedGrade = matchedExam ? matchedExam.grade : khoi;
+
+            var subId = String(
+                rawItem.submissionId ||
+                rawItem.id ||
+                buildFallbackSubmissionId(resolvedExamId, hoTen, lop, thoiGianNop, resolvedTitle)
+            );
+
+            var fallbackFingerprint = buildFallbackSubmissionId(resolvedExamId, hoTen, lop, thoiGianNop, resolvedTitle);
+
+            var alreadyExists = appState.results.some(function(sb) {
+                var sbFallback = buildFallbackSubmissionId(sb.examId, sb.hoTen, sb.lop, sb.thoiGianNop, sb.tenDe);
+                return sb.submissionId === subId || sbFallback === fallbackFingerprint;
+            });
+
+            if (alreadyExists) return false;
+
+            var record = {
+                submissionId: subId,
+                studentId: selectedStudentId || '',
+                hoTen: hoTen,
+                lop: lop,
+                khoi: resolvedGrade,
+                examId: resolvedExamId,
+                tenDe: resolvedTitle,
+                loaiDe: rawItem.loaiDe === 'quiz' ? 'quiz' : 'link',
+                diem: parsedScore,
+                soCauDung: soCauDung,
+                thoiGianNop: thoiGianNop,
+                chiTiet: chiTiet
+            };
+
+            appState.results.unshift(record);
+            persistState();
+
+            if (!rawItem.alreadySentToSheet && !opts.fromSheet) {
+                sendSubmissionToAppsScript(record);
+            }
+
+            if (!opts.silent) {
+                var scoreMsg = (parsedScore !== null) ? (' — Điểm: ' + parsedScore) : '';
+                notify('Đã tự động ghi nhận kết quả của ' + hoTen + ' (' + resolvedTitle + scoreMsg + ')!', 'success');
+            }
+            return true;
+        }
+
+        function refreshUIAfterSubmission() {
+            if (!document.getElementById('view-student').classList.contains('hidden')) {
+                renderStudentExamsGrid();
+            }
+            if (isTeacherUnlocked) {
+                if (activeTeacherTab === 'results') renderResultsTab();
+                else if (activeTeacherTab === 'students') renderStudentsTab();
+                else if (activeTeacherTab === 'exams') renderTeacherExamsGrid();
+            }
+        }
+
+        function pullSharedResultsFromStorage(silent) {
+            var addedCount = 0;
+            try {
+                var rawList = safeGetItem(SHARED_RESULTS_KEY);
+                if (rawList) {
+                    var parsedList = JSON.parse(rawList);
+                    if (Array.isArray(parsedList)) {
+                        for (var i = 0; i < parsedList.length; i++) {
+                            if (ingestExternalSubmission(parsedList[i], { silent: true })) {
+                                addedCount++;
+                            }
+                        }
+                    } else if (parsedList && typeof parsedList === 'object') {
+                        if (ingestExternalSubmission(parsedList, { silent: true })) {
+                            addedCount++;
+                        }
+                    }
+                }
+            } catch (e) {}
+
+            if (addedCount > 0) {
+                if (!silent) {
+                    notify('Đã tự động cập nhật ' + addedCount + ' kết quả làm bài mới vào Tab Kết quả!', 'success');
+                }
+                refreshUIAfterSubmission();
+            }
+            return addedCount;
+        }
+
+        function decodeSubmitResultParam(encoded) {
+            if (!encoded) return null;
+            try {
+                return JSON.parse(decodeURIComponent(encoded));
+            } catch (e1) {}
+            try {
+                var b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+                var bin = atob(b64);
+                var bytes = new Uint8Array(bin.length);
+                for (var i = 0; i < bin.length; i++) {
+                    bytes[i] = bin.charCodeAt(i);
+                }
+                var utf8Str = new TextDecoder('utf-8').decode(bytes);
+                return JSON.parse(utf8Str);
+            } catch (e2) {}
+            try {
+                return JSON.parse(atob(encoded));
+            } catch (e3) {}
+            return null;
+        }
+
+        function checkUrlCallbackSubmission() {
+            try {
+                var encoded = '';
+                var searchParams = new URLSearchParams(window.location.search || '');
+                if (searchParams.get('submitResult')) {
+                    encoded = searchParams.get('submitResult');
+                } else if (window.location.hash && window.location.hash.indexOf('submitResult=') !== -1) {
+                    var hashStr = window.location.hash.replace(/^#/, '');
+                    var hashParams = new URLSearchParams(hashStr);
+                    encoded = hashParams.get('submitResult') || '';
+                }
+
+                if (!encoded) return;
+                var data = decodeSubmitResultParam(encoded);
+                if (data && typeof data === 'object') {
+                    ingestExternalSubmission(data, { silent: false });
+                    refreshUIAfterSubmission();
+                }
+                if (window.history && window.history.replaceState) {
+                    var cleanHref = window.location.href.split('#')[0].split('?')[0];
+                    window.history.replaceState({}, document.title, cleanHref);
+                }
+            } catch (e) {}
+        }
+
+        function setupExternalResultListeners() {
+            try {
+                if (typeof window.BroadcastChannel === 'function') {
+                    resultsBroadcastChannel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+                    resultsBroadcastChannel.onmessage = function(ev) {
+                        var msg = ev && ev.data;
+                        if (msg && msg.type === 'EDUTRACK_SUBMIT_RESULT' && msg.payload) {
+                            iframeMonitorState.captured = true;
+                            setIframeMonitorBadge('Đã tự động ghi nhận điểm!', true);
+                            if (ingestExternalSubmission(msg.payload, { silent: false })) {
+                                refreshUIAfterSubmission();
+                            }
+                        }
+                    };
+                }
+            } catch (e) {}
+
+            window.addEventListener('storage', function(e) {
+                if (!e || !e.key || e.key === SHARED_RESULTS_KEY) {
+                    pullSharedResultsFromStorage(false);
+                }
+            });
+
+            document.addEventListener('visibilitychange', function() {
+                if (document.visibilityState === 'visible') {
+                    pullSharedResultsFromStorage(false);
+                }
+            });
+
+            window.addEventListener('focus', function() {
+                pullSharedResultsFromStorage(false);
+            });
+
+            window.addEventListener('message', function(e) {
+                var msg = e && e.data;
+                if (!msg || typeof msg !== 'object') return;
+                if (msg.type === 'EDUTRACK_SUBMIT_RESULT' && msg.payload) {
+                    iframeMonitorState.captured = true;
+                    setIframeMonitorBadge('Đã tự động ghi nhận điểm!', true);
+                    if (ingestExternalSubmission(msg.payload, { silent: false })) {
+                        refreshUIAfterSubmission();
+                    }
+                }
+            });
+        }
+
         function sendSubmissionToAppsScript(record) {
-            var url = String(appState.scriptUrl || '').trim();
+            var url = String(appState.config.scriptUrl || '').trim();
             if (!url) return;
 
             var payload = {
+                submissionId: record.submissionId || '',
                 thoiGianNop: record.thoiGianNop || getNowStr(),
                 hoTen: record.hoTen || 'Ẩn danh',
                 lop: record.lop || '',
                 khoi: record.khoi || '',
                 tenDe: record.tenDe || '',
-                loaiDe: record.loaiDe === 'link' ? 'Link đề ngoài' : 'Trắc nghiệm trực tiếp',
+                loaiDe: record.loaiDe === 'link' ? 'Link đề' : 'Đề trực tiếp',
                 diem: record.diem !== null && record.diem !== undefined ? record.diem : '',
                 soCauDung: record.soCauDung || '',
                 chiTiet: record.chiTiet || ''
@@ -1438,6 +2041,7 @@
                 fetch(url, {
                     method: 'POST',
                     mode: 'no-cors',
+                    keepalive: true,
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(payload)
                 }).catch(function() {});
@@ -1463,7 +2067,7 @@
             wrap.appendChild(el);
             setTimeout(function() {
                 if (el.parentNode) el.parentNode.removeChild(el);
-            }, 3200);
+            }, 3500);
         }
 
         /* ===================================================================== */
@@ -1521,7 +2125,7 @@
         function handlePinSubmit(e) {
             e.preventDefault();
             var entered = document.getElementById('input-pin-login').value.trim();
-            if (entered === String(appState.pin || '123456')) {
+            if (entered === String(appState.config.pin || '123456')) {
                 isTeacherUnlocked = true;
                 closePinModal();
                 showTeacherView();
@@ -1570,11 +2174,14 @@
                 if (lobby) lobby.classList.remove('hidden');
                 if (qRoom) qRoom.classList.add('hidden');
 
-                var modals = ['#modal-pin', '#modal-creator', '#modal-link-done'];
+                var modals = ['#modal-pin', '#modal-creator', '#modal-link-done', '#modal-external-iframe'];
                 for (var i = 0; i < modals.length; i++) {
                     var m = cloned.querySelector(modals[i]);
                     if (m) m.classList.add('hidden');
                 }
+
+                var frameEl = cloned.querySelector('#external-exam-frame');
+                if (frameEl) frameEl.removeAttribute('src');
 
                 var bStu = cloned.querySelector('#btn-mode-student');
                 var bTea = cloned.querySelector('#btn-mode-teacher');
@@ -1740,8 +2347,9 @@
                     var ex = list[i];
                     var isLink = ex.type === 'link';
 
-                    var matchingSubs = appState.submissions.filter(function(sb) {
-                        if (sb.examId !== ex.id) return false;
+                    var matchingSubs = appState.results.filter(function(sb) {
+                        var matchExam = (sb.examId === ex.id) || (sb.tenDe && sb.tenDe.toLowerCase() === ex.title.toLowerCase());
+                        if (!matchExam) return false;
                         if (selectedStudentId && sb.studentId === selectedStudentId) return true;
                         if (currentName && sb.hoTen && sb.hoTen.toLowerCase() === currentName) return true;
                         return false;
@@ -1752,7 +2360,7 @@
                     var bestScore = scored.length > 0 ? Math.max.apply(null, scored.map(function(sb) { return sb.diem; })) : null;
 
                     var statusBadge = isDone
-                        ? '<span class="badge badge-done">' + (bestScore !== null ? ('Điểm cao nhất: ' + bestScore) : 'Đã hoàn thành') + '</span>'
+                        ? '<span class="badge badge-done">' + (bestScore !== null ? 'Đã làm • Điểm: ' + bestScore : 'Đã làm') + '</span>'
                         : '<span class="badge badge-todo">Chưa làm</span>';
 
                     var descHtml = ex.description ? '<div class="exam-desc">' + esc(ex.description) + '</div>' : '';
@@ -1762,12 +2370,15 @@
 
                     var btnHtml = '';
                     if (isLink) {
-                        var launchUrl = buildExamLaunchUrl(ex.url, ex.grade, ex.title);
-                        btnHtml = '<a href="' + esc(launchUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">Mở đề làm bài</a>' +
-                            '<button type="button" class="btn btn-soft-success btn-sm btn-block" onclick="openLinkDoneModal(\'' + esc(ex.id) + '\')">Xác nhận đã làm xong &amp; Ghi điểm</button>';
+                        var launchUrl = buildExamLaunchUrl(ex.url, ex.grade, ex.title, ex.id);
+                        btnHtml = '<div style="display:flex; gap:8px;">' +
+                            '<button type="button" class="btn btn-primary" style="flex:1;" onclick="openExternalExamModal(\'' + esc(ex.id) + '\')">Mở đề thi</button>' +
+                            '<a href="' + esc(launchUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-outline" title="Mở ở tab mới" onclick="return prepareLaunchExternalExam(event, \'' + esc(ex.id) + '\')">Tab mới ↗</a>' +
+                        '</div>' +
+                        '<button type="button" class="btn btn-soft-success btn-sm btn-block" onclick="openLinkDoneModal(\'' + esc(ex.id) + '\')">Xác nhận điểm thủ công</button>';
                     } else {
                         btnHtml = '<button type="button" class="btn btn-primary btn-block" onclick="startDirectQuiz(\'' + esc(ex.id) + '\')">' +
-                            (isDone ? 'Làm lại đề thi' : 'Làm bài ngay') +
+                            (isDone ? 'Làm lại đề thi' : 'Bắt đầu làm bài') +
                             '</button>';
                     }
 
@@ -1775,31 +2386,112 @@
 
                     html += '<div class="exam-card">' +
                         '<div class="stack-sm">' +
-                            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
+                            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">' +
                                 '<div style="display:flex; gap:6px;">' +
                                     '<span class="badge badge-grade">' + esc(ex.grade) + '</span>' +
-                                    (isLink ? '<span class="badge badge-link">Link Đề</span>' : '<span class="badge badge-quiz">Trắc Nghiệm</span>') +
+                                    (isLink ? '<span class="badge badge-link">Link Đề HTML/Ngoài</span>' : '<span class="badge badge-quiz">Trắc nghiệm trực tiếp</span>') +
                                 '</div>' +
                                 statusBadge +
                             '</div>' +
-                            '<h3 style="font-size:16px; font-weight:800;">' + esc(ex.title) + '</h3>' +
+                            '<h3 style="font-size:15px; font-weight:800;">' + esc(ex.title) + '</h3>' +
                             '<div style="font-size:12px; color:var(--text-muted);">Thời gian: ' + ex.duration + ' phút' + qCountText + '</div>' +
-                            linkInfoHtml +
                             descHtml +
+                            linkInfoHtml +
                         '</div>' +
-                        '<div class="stack-sm">' + btnHtml + '</div>' +
+                        '<div class="stack-sm" style="border-top:1px solid var(--bg-subtle); padding-top:12px;">' +
+                            btnHtml +
+                        '</div>' +
                     '</div>';
                 }
                 grid.innerHTML = html;
             } catch (err) {
                 grid.innerHTML = '<div class="card" style="grid-column:1/-1; text-align:center; color:var(--danger); padding:24px;">' +
-                    'Đã tự động khôi phục danh sách đề. Vui lòng chọn lại tab Khối.' +
+                    'Có lỗi hiển thị danh sách đề. Vui lòng thử bấm lại tab Khối ở trên.' +
                     '</div>';
             }
         }
 
+        /* Mở đề Link ngoài trong Modal Iframe tích hợp với Auto-Bridge Iframe Monitor */
+        function openExternalExamModal(examId) {
+            syncSharedStudentInfo(false);
+            if (!sharedStudent.hoTen) {
+                notify('Em hãy nhập Họ và tên học sinh trước khi mở đề nhé!', 'warning');
+                var inp = document.getElementById('student-quick-name');
+                if (inp) inp.focus();
+                return;
+            }
+            var ex = appState.exams.find(function(item) { return item.id === examId; });
+            if (!ex) return;
+
+            var finalUrl = buildExamLaunchUrl(ex.url, ex.grade, ex.title, ex.id);
+            var isExternalDomain = /^https?:\/\//i.test(ex.url) && ex.url.indexOf(window.location.origin) !== 0;
+
+            if (isExternalDomain) {
+                window.open(finalUrl, '_blank', 'noopener,noreferrer');
+                return;
+            }
+
+            cleanupIframeMonitor();
+            iframeMonitorState.examId = ex.id;
+            iframeMonitorState.examTitle = ex.title;
+            iframeMonitorState.examGrade = ex.grade;
+            iframeMonitorState.studentName = sharedStudent.hoTen;
+            iframeMonitorState.studentClass = sharedStudent.lop;
+
+            document.getElementById('iframe-exam-grade').textContent = ex.grade;
+            document.getElementById('iframe-exam-title').textContent = ex.title;
+            document.getElementById('iframe-student-tag').textContent = '(' + sharedStudent.hoTen + (sharedStudent.lop ? ' - ' + sharedStudent.lop : '') + ')';
+            document.getElementById('iframe-open-newtab').href = finalUrl;
+            setIframeMonitorBadge('Đang theo dõi bài làm tự động...', false);
+
+            var frame = document.getElementById('external-exam-frame');
+            frame.onload = function() {
+                attachIframeAutoMonitor(frame);
+            };
+            frame.src = finalUrl;
+            document.getElementById('modal-external-iframe').classList.remove('hidden');
+        }
+
+        function closeExternalIframeModal() {
+            var modal = document.getElementById('modal-external-iframe');
+            var frame = document.getElementById('external-exam-frame');
+            if (frame) {
+                frame.onload = null;
+                frame.src = 'about:blank';
+            }
+            cleanupIframeMonitor();
+            if (modal) modal.classList.add('hidden');
+            pullSharedResultsFromStorage(false);
+            renderStudentExamsGrid();
+        }
+
+        function openManualConfirmFromIframe() {
+            var id = iframeMonitorState.examId;
+            closeExternalIframeModal();
+            if (id) openLinkDoneModal(id);
+        }
+
+        function prepareLaunchExternalExam(ev, examId) {
+            syncSharedStudentInfo(false);
+            if (!sharedStudent.hoTen) {
+                if (ev && ev.preventDefault) ev.preventDefault();
+                notify('Em hãy nhập Họ và tên học sinh trước khi mở đề nhé!', 'warning');
+                var inp = document.getElementById('student-quick-name');
+                if (inp) inp.focus();
+                return false;
+            }
+            var ex = appState.exams.find(function(item) { return item.id === examId; });
+            if (!ex) return true;
+
+            var finalUrl = buildExamLaunchUrl(ex.url, ex.grade, ex.title, ex.id);
+            if (ev && ev.currentTarget) {
+                ev.currentTarget.href = finalUrl;
+            }
+            return true;
+        }
+
         /* ===================================================================== */
-        /* XÁC NHẬN HOÀN THÀNH LINK ĐỀ NGOÀI                                     */
+        /* XÁC NHẬN ĐIỂM THỦ CÔNG CHO LINK ĐỀ BÊN THỨ 3                          */
         /* ===================================================================== */
         function openLinkDoneModal(examId) {
             if (!sharedStudent.hoTen) {
@@ -1837,11 +2529,11 @@
             }
             var scoreNum = parseFloat(rawScore);
             var correctTxt = document.getElementById('link-done-correct').value.trim() || 'Hoàn thành';
-            var noteTxt = document.getElementById('link-done-note').value.trim() || 'Xác nhận hoàn thành qua link đề';
+            var noteTxt = document.getElementById('link-done-note').value.trim() || 'Xác nhận thủ công qua link đề';
             var nowStr = getNowStr();
 
             var newRecord = {
-                id: 'SUB_' + Date.now(),
+                submissionId: 'SUB_MANUAL_' + Date.now(),
                 studentId: selectedStudentId || '',
                 hoTen: sharedStudent.hoTen,
                 lop: sharedStudent.lop || '',
@@ -1855,7 +2547,7 @@
                 chiTiet: noteTxt
             };
 
-            appState.submissions.unshift(newRecord);
+            appState.results.unshift(newRecord);
             persistState();
             sendSubmissionToAppsScript(newRecord);
 
@@ -2000,7 +2692,7 @@
             var nowStr = getNowStr();
 
             var newRecord = {
-                id: 'SUB_' + Date.now(),
+                submissionId: 'SUB_QUIZ_' + Date.now(),
                 studentId: selectedStudentId || '',
                 hoTen: sharedStudent.hoTen || 'Học sinh',
                 lop: sharedStudent.lop || '',
@@ -2014,7 +2706,7 @@
                 chiTiet: details.join(', ')
             };
 
-            appState.submissions.unshift(newRecord);
+            appState.results.unshift(newRecord);
             persistState();
             sendSubmissionToAppsScript(newRecord);
 
@@ -2067,7 +2759,13 @@
 
             if (tab === 'exams') renderTeacherExamsTab();
             else if (tab === 'students') renderStudentsTab();
-            else if (tab === 'results') renderResultsTab();
+            else if (tab === 'results') {
+                pullSharedResultsFromStorage(true);
+                renderResultsTab();
+                if (appState.config.scriptUrl) {
+                    syncResultsFromGoogleSheet(true);
+                }
+            }
             else if (tab === 'settings') renderSettingsTab();
         }
 
@@ -2130,15 +2828,17 @@
                 for (var i = 0; i < list.length; i++) {
                     var ex = list[i];
                     var isLink = ex.type === 'link';
-                    var subCount = appState.submissions.filter(function(sb) { return sb.examId === ex.id; }).length;
+                    var subCount = appState.results.filter(function(sb) {
+                        return sb.examId === ex.id || (sb.tenDe && sb.tenDe.toLowerCase() === ex.title.toLowerCase());
+                    }).length;
 
                     var detailHtml = isLink
                         ? '<div style="font-size:12px; font-family:monospace; color:var(--primary); background:var(--bg-page); padding:8px 10px; border-radius:8px; border:1px solid var(--border-color); word-break:break-all;">' + esc(ex.url) + '</div>'
                         : '<div style="font-size:12px; color:var(--text-muted);">' + (Array.isArray(ex.questions) ? ex.questions.length : 0) + ' câu hỏi trắc nghiệm</div>';
 
                     var previewBtn = isLink
-                        ? '<a href="' + esc(buildExamLaunchUrl(ex.url, ex.grade, ex.title)) + '" target="_blank" rel="noopener noreferrer" class="btn btn-soft-success btn-sm">Mở thử / Xem đề</a>'
-                        : '<button type="button" class="btn btn-soft-primary btn-sm" onclick="previewDirectQuizAsTeacher(\'' + esc(ex.id) + '\')">Mở thử / Xem đề</button>';
+                        ? '<a href="' + esc(buildExamLaunchUrl(ex.url, ex.grade, ex.title, ex.id)) + '" target="_blank" rel="noopener noreferrer" class="btn btn-soft-success btn-sm">Mở thử</a>'
+                        : '<button type="button" class="btn btn-soft-primary btn-sm" onclick="previewDirectQuizAsTeacher(\'' + esc(ex.id) + '\')">Mở thử</button>';
 
                     html += '<div class="exam-card">' +
                         '<div class="stack-sm">' +
@@ -2153,9 +2853,12 @@
                             detailHtml +
                             '<div style="font-size:12px; color:var(--text-muted);">Đã có <strong>' + subCount + '</strong> lượt nộp bài</div>' +
                         '</div>' +
-                        '<div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--bg-subtle); padding-top:10px;">' +
-                            previewBtn +
-                            '<button type="button" class="btn btn-soft-danger btn-sm" onclick="deleteExam(\'' + esc(ex.id) + '\')">Xóa đề</button>' +
+                        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; border-top:1px solid var(--bg-subtle); padding-top:10px;">' +
+                            '<div style="display:flex; gap:6px;">' +
+                                previewBtn +
+                                '<button type="button" class="btn btn-outline btn-sm" onclick="openEditExamModal(\'' + esc(ex.id) + '\')">Sửa</button>' +
+                            '</div>' +
+                            '<button type="button" class="btn btn-soft-danger btn-sm" onclick="deleteExam(\'' + esc(ex.id) + '\')">Xóa</button>' +
                         '</div>' +
                     '</div>';
                 }
@@ -2176,20 +2879,47 @@
             startDirectQuiz(examId);
         }
 
-        function openCreatorModal() {
+        function openCreatorModal(defaultType) {
+            editingExamId = null;
+            document.getElementById('creator-modal-heading').textContent = 'Thêm Đề Thi / Gắn Link Mới';
             document.getElementById('creator-grade').value = (teacherSelectedGrade !== 'ALL') ? teacherSelectedGrade : 'Khối 12';
             document.getElementById('creator-title').value = '';
             document.getElementById('creator-duration').value = 45;
             document.getElementById('creator-desc').value = '';
             document.getElementById('creator-url').value = '';
             document.getElementById('creator-questions-box').innerHTML = '';
-            setCreatorType('link');
+            setCreatorType(defaultType === 'quiz' ? 'quiz' : 'link');
             addCreatorQuestion();
+            document.getElementById('modal-creator').classList.remove('hidden');
+        }
+
+        function openEditExamModal(examId) {
+            var ex = appState.exams.find(function(item) { return item.id === examId; });
+            if (!ex) return;
+
+            editingExamId = ex.id;
+            document.getElementById('creator-modal-heading').textContent = 'Chỉnh Sửa Đề Thi';
+            document.getElementById('creator-grade').value = ex.grade || 'Khối 12';
+            document.getElementById('creator-title').value = ex.title || '';
+            document.getElementById('creator-duration').value = ex.duration || 45;
+            document.getElementById('creator-desc').value = ex.description || '';
+            document.getElementById('creator-url').value = ex.url || '';
+            document.getElementById('creator-questions-box').innerHTML = '';
+
+            setCreatorType(ex.type === 'quiz' ? 'quiz' : 'link');
+            if (ex.type === 'quiz' && Array.isArray(ex.questions) && ex.questions.length > 0) {
+                for (var i = 0; i < ex.questions.length; i++) {
+                    addCreatorQuestion(ex.questions[i]);
+                }
+            } else {
+                addCreatorQuestion();
+            }
             document.getElementById('modal-creator').classList.remove('hidden');
         }
 
         function closeCreatorModal() {
             document.getElementById('modal-creator').classList.add('hidden');
+            editingExamId = null;
         }
 
         function setCreatorType(type) {
@@ -2216,11 +2946,12 @@
             }
         }
 
-        function addCreatorQuestion() {
+        function addCreatorQuestion(prefill) {
             var box = document.getElementById('creator-questions-box');
             var idx = box.children.length;
-            var uid = 'qitem_' + Date.now() + '_' + idx;
+            var uid = 'qitem_' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 1000);
             var letters = ['A', 'B', 'C', 'D'];
+            var qData = prefill || { text: '', options: ['', '', '', ''], correctIndex: 0, explanation: '' };
 
             var div = document.createElement('div');
             div.className = 'creator-q-block stack-sm';
@@ -2233,9 +2964,9 @@
             var optsHtml = '';
             for (var i = 0; i < 4; i++) {
                 optsHtml += '<div style="display:flex; align-items:center; gap:6px; background:#fff; padding:6px 10px; border-radius:8px; border:1px solid #cbd5e1;">' +
-                    '<input type="radio" name="rad_' + uid + '" value="' + i + '" ' + (i === 0 ? 'checked' : '') + '>' +
+                    '<input type="radio" name="rad_' + uid + '" value="' + i + '" ' + (i === qData.correctIndex ? 'checked' : '') + '>' +
                     '<strong>' + letters[i] + '.</strong>' +
-                    '<input type="text" class="cq-opt" style="border:none; outline:none; width:100%; font-size:13px;" placeholder="Đáp án ' + letters[i] + '">' +
+                    '<input type="text" class="cq-opt" style="border:none; outline:none; width:100%; font-size:13px;" value="' + esc(qData.options[i] || '') + '" placeholder="Đáp án ' + letters[i] + '">' +
                 '</div>';
             }
 
@@ -2243,9 +2974,9 @@
                 '<strong style="font-size:12px; color:var(--primary);">CÂU HỎI #' + (idx + 1) + '</strong>' +
                 '<button type="button" class="btn btn-soft-danger btn-sm" onclick="removeCreatorQuestion(\'' + uid + '\')">Xóa</button>' +
                 '</div>' +
-                '<textarea class="textarea cq-text" rows="2" placeholder="Nhập nội dung câu hỏi..."></textarea>' +
+                '<textarea class="textarea cq-text" rows="2" placeholder="Nhập nội dung câu hỏi...">' + esc(qData.text || '') + '</textarea>' +
                 '<div class="grid-2">' + optsHtml + '</div>' +
-                '<input type="text" class="input cq-exp" placeholder="Lời giải chi tiết (tùy chọn)">';
+                '<input type="text" class="input cq-exp" value="' + esc(qData.explanation || '') + '" placeholder="Lời giải chi tiết (tùy chọn)">';
 
             box.appendChild(div);
         }
@@ -2307,20 +3038,37 @@
                 }
             }
 
-            appState.exams.unshift({
-                id: 'EXAM_' + Date.now(),
-                type: creatorModeType,
-                grade: grade,
-                title: title,
-                duration: duration,
-                url: url,
-                description: desc,
-                questions: questions
-            });
+            if (editingExamId) {
+                var targetIdx = appState.exams.findIndex(function(item) { return item.id === editingExamId; });
+                if (targetIdx !== -1) {
+                    appState.exams[targetIdx] = {
+                        id: editingExamId,
+                        type: creatorModeType,
+                        grade: grade,
+                        title: title,
+                        duration: duration,
+                        url: url,
+                        description: desc,
+                        questions: questions
+                    };
+                }
+            } else {
+                appState.exams.unshift({
+                    id: 'EXAM_' + Date.now(),
+                    type: creatorModeType,
+                    grade: grade,
+                    title: title,
+                    duration: duration,
+                    url: url,
+                    description: desc,
+                    questions: questions
+                });
+            }
+
             persistState();
             closeCreatorModal();
             renderTeacherExamsTab();
-            notify('Đã lưu đề mới! Bấm "Tải tệp index.html mới" để đồng bộ lên GitHub.', 'success');
+            notify('Đã lưu đề thi! Bấm "Tải tệp index.html mới" để đồng bộ lên GitHub.', 'success');
         }
 
         function deleteExam(examId) {
@@ -2346,9 +3094,19 @@
             for (var i = 0; i < appState.students.length; i++) {
                 var s = appState.students[i];
                 var sNameLower = s.name.toLowerCase();
-                var stSubs = appState.submissions.filter(function(sb) {
+                var stSubs = appState.results.filter(function(sb) {
                     return sb.studentId === s.id || (sb.hoTen && sb.hoTen.toLowerCase() === sNameLower);
                 });
+
+                var gradeExams = appState.exams.filter(function(ex) { return ex.grade === s.grade; });
+                var targetTotal = gradeExams.length > 0 ? gradeExams.length : Math.max(1, appState.exams.length);
+                var doneUniqueExams = [];
+                for (var u = 0; u < stSubs.length; u++) {
+                    var key = stSubs[u].examId || stSubs[u].tenDe;
+                    if (key && doneUniqueExams.indexOf(key) === -1) doneUniqueExams.push(key);
+                }
+                var pct = Math.min(100, Math.round((doneUniqueExams.length / targetTotal) * 100));
+
                 var scored = stSubs.filter(function(sb) { return typeof sb.diem === 'number' && !isNaN(sb.diem); });
                 var avgTxt = scored.length > 0
                     ? (scored.reduce(function(sum, cur) { return sum + cur.diem; }, 0) / scored.length).toFixed(1)
@@ -2357,7 +3115,13 @@
                 html += '<tr>' +
                     '<td><strong>' + esc(s.name) + '</strong><div style="font-size:11px; color:var(--text-muted);">' + esc(s.id) + '</div></td>' +
                     '<td><span class="badge badge-todo">' + esc(s.className) + '</span> <span class="badge badge-grade">' + esc(s.grade) + '</span></td>' +
-                    '<td><strong>' + stSubs.length + '</strong> bài</td>' +
+                    '<td style="min-width:150px;">' +
+                        '<div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700;">' +
+                            '<span>' + doneUniqueExams.length + '/' + targetTotal + ' đề (' + stSubs.length + ' lượt)</span>' +
+                            '<span>' + pct + '%</span>' +
+                        '</div>' +
+                        '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;"></div></div>' +
+                    '</td>' +
                     '<td><strong style="color:var(--primary);">' + avgTxt + '</strong></td>' +
                     '<td style="text-align:right;"><button type="button" class="btn btn-soft-danger btn-sm" onclick="removeStudent(\'' + esc(s.id) + '\')">Xóa</button></td>' +
                 '</tr>';
@@ -2385,6 +3149,48 @@
             notify('Đã thêm học sinh ' + name + '!', 'success');
         }
 
+        function handleBulkAddStudents() {
+            var area = document.getElementById('stu-bulk-input');
+            if (!area) return;
+            var lines = area.value.split(/\r?\n/);
+            var added = 0;
+
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i].trim();
+                if (!line) continue;
+                var parts = line.split(/\s*[-|,]\s*/);
+                var name = (parts[0] || '').trim();
+                var cls = (parts[1] || '').trim();
+                var gradeRaw = (parts[2] || 'Khối 12').trim();
+                if (!name) continue;
+
+                var matchedGrade = 'Khối 12';
+                for (var g = 0; g < GRADES.length; g++) {
+                    if (GRADES[g].toLowerCase() === gradeRaw.toLowerCase() || GRADES[g].replace('Khối ', '') === gradeRaw) {
+                        matchedGrade = GRADES[g];
+                        break;
+                    }
+                }
+
+                appState.students.push({
+                    id: 'HS' + String(Math.floor(100 + Math.random() * 900)) + '_' + i,
+                    name: name,
+                    className: cls || 'Chưa rõ',
+                    grade: matchedGrade
+                });
+                added++;
+            }
+
+            if (added > 0) {
+                persistState();
+                area.value = '';
+                renderStudentsTab();
+                notify('Đã nhập nhanh ' + added + ' học sinh vào danh sách!', 'success');
+            } else {
+                notify('Chưa đọc được dòng học sinh hợp lệ nào. Hãy nhập theo mẫu: Họ tên - Lớp - Khối', 'warning');
+            }
+        }
+
         function removeStudent(id) {
             appState.students = appState.students.filter(function(s) { return s.id !== id; });
             persistState();
@@ -2392,7 +3198,7 @@
             notify('Đã xóa học sinh.');
         }
 
-        /* TAB 3: KẾT QUẢ LÀM BÀI (LỌC, TÌM KIẾM, XUẤT EXCEL .XLS & CSV UTF-8) */
+        /* TAB 3: KẾT QUẢ LÀM BÀI */
         function getFilteredResults() {
             var qInput = document.getElementById('res-search-input');
             var gSelect = document.getElementById('res-filter-grade');
@@ -2402,7 +3208,7 @@
             var filterGrade = gSelect ? gSelect.value : 'ALL';
             var filterType = tSelect ? tSelect.value : 'ALL';
 
-            return appState.submissions.filter(function(sb) {
+            return appState.results.filter(function(sb) {
                 if (filterGrade !== 'ALL' && sb.khoi !== filterGrade) return false;
                 if (filterType !== 'ALL' && sb.loaiDe !== filterType) return false;
                 if (keyword) {
@@ -2428,14 +3234,10 @@
                 : '0.0';
             document.getElementById('res-stat-avg').textContent = avg;
 
-            var uniqueNames = [];
-            for (var i = 0; i < list.length; i++) {
-                var key = (list[i].hoTen || '').trim().toLowerCase() + '|' + (list[i].lop || '').trim().toLowerCase();
-                if (key !== '|' && uniqueNames.indexOf(key) === -1) {
-                    uniqueNames.push(key);
-                }
-            }
-            document.getElementById('res-stat-participants').textContent = uniqueNames.length;
+            var quizCnt = list.filter(function(sb) { return sb.loaiDe !== 'link'; }).length;
+            var linkCnt = list.filter(function(sb) { return sb.loaiDe === 'link'; }).length;
+            document.getElementById('res-stat-quiz-count').textContent = quizCnt;
+            document.getElementById('res-stat-link-count').textContent = linkCnt;
 
             var tbody = document.getElementById('results-tbody');
             if (!tbody) return;
@@ -2450,8 +3252,8 @@
                 var item = list[r];
                 var isLink = item.loaiDe === 'link';
                 var typeBadge = isLink
-                    ? '<span class="badge badge-link">Link đề ngoài</span>'
-                    : '<span class="badge badge-quiz">Trắc nghiệm trực tiếp</span>';
+                    ? '<span class="badge badge-link">Link đề</span>'
+                    : '<span class="badge badge-quiz">Đề trực tiếp</span>';
                 var scoreDisplay = (typeof item.diem === 'number' && !isNaN(item.diem)) ? item.diem : '—';
 
                 html += '<tr>' +
@@ -2459,27 +3261,124 @@
                     '<td><strong>' + esc(item.hoTen) + '</strong></td>' +
                     '<td>' + esc(item.lop || '—') + '</td>' +
                     '<td><span class="badge badge-grade">' + esc(item.khoi) + '</span></td>' +
-                    '<td><div style="font-weight:600;">' + esc(item.tenDe) + '</div>' +
-                        (item.chiTiet ? ('<div style="font-size:11px; color:var(--text-muted);">' + esc(item.chiTiet) + '</div>') : '') +
-                    '</td>' +
+                    '<td><div style="font-weight:600;">' + esc(item.tenDe) + '</div></td>' +
                     '<td>' + typeBadge + '</td>' +
                     '<td><strong style="color:var(--primary); font-size:14px;">' + scoreDisplay + '</strong></td>' +
                     '<td>' + esc(item.soCauDung || '—') + '</td>' +
                     '<td style="font-size:12px; color:var(--text-muted); white-space:nowrap;">' + esc(item.thoiGianNop || '—') + '</td>' +
-                    '<td style="text-align:right;"><button type="button" class="btn btn-soft-danger btn-sm" onclick="deleteSubmissionRecord(\'' + esc(item.id) + '\')">Xóa</button></td>' +
+                    '<td>' +
+                        '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">' +
+                            '<span style="font-size:12px; color:#475569;">' + esc(item.chiTiet || '—') + '</span>' +
+                            '<button type="button" class="btn btn-soft-danger btn-sm" onclick="deleteSubmissionRecord(\'' + esc(item.submissionId) + '\')">Xóa</button>' +
+                        '</div>' +
+                    '</td>' +
                 '</tr>';
             }
             tbody.innerHTML = html;
         }
 
         function deleteSubmissionRecord(subId) {
-            appState.submissions = appState.submissions.filter(function(sb) { return sb.id !== subId; });
+            appState.results = appState.results.filter(function(sb) { return sb.submissionId !== subId; });
             persistState();
             renderResultsTab();
             notify('Đã xóa dòng kết quả.');
         }
 
-        /* Xuất Excel (.xls) dạng bảng HTML chuẩn UTF-8 mở trực tiếp không bao giờ lỗi font hay lệch cột */
+        function clearFilteredResults() {
+            var filtered = getFilteredResults();
+            if (filtered.length === 0) {
+                notify('Không có kết quả nào trong danh sách hiện tại để xóa.', 'warning');
+                return;
+            }
+            var idsToRemove = {};
+            for (var i = 0; i < filtered.length; i++) {
+                idsToRemove[filtered[i].submissionId] = true;
+            }
+            appState.results = appState.results.filter(function(sb) { return !idsToRemove[sb.submissionId]; });
+            persistState();
+            renderResultsTab();
+            notify('Đã xóa ' + filtered.length + ' bản ghi kết quả.', 'success');
+        }
+
+        /* Đồng bộ từ Google Sheet qua doGet(e) */
+        function syncResultsFromGoogleSheet(isBackground) {
+            var url = String(appState.config.scriptUrl || '').trim();
+            if (!url) {
+                if (!isBackground) {
+                    notify('Vui lòng dán URL Google Apps Script ở Tab 4 trước khi đồng bộ!', 'warning');
+                    switchTeacherTab('settings');
+                }
+                return;
+            }
+
+            var btn = document.getElementById('btn-sync-sheet');
+            var statusLine = document.getElementById('res-sync-status');
+            var oldLabel = btn ? btn.textContent : 'Đồng bộ từ Google Sheet';
+
+            if (btn && !isBackground) {
+                btn.disabled = true;
+                btn.textContent = 'Đang đồng bộ...';
+            }
+            if (statusLine && isBackground) {
+                statusLine.textContent = 'Đang đồng bộ dữ liệu mới nhất từ Google Sheet...';
+            }
+
+            var sep = url.indexOf('?') !== -1 ? '&' : '?';
+            var fetchUrl = url + sep + 'action=getResults&_t=' + Date.now();
+
+            fetch(fetchUrl, { method: 'GET' })
+                .then(function(res) {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.json();
+                })
+                .then(function(data) {
+                    var rows = Array.isArray(data) ? data : (data && Array.isArray(data.results) ? data.results : []);
+                    var imported = 0;
+                    for (var i = 0; i < rows.length; i++) {
+                        var r = rows[i];
+                        if (!r || typeof r !== 'object') continue;
+                        var added = ingestExternalSubmission({
+                            submissionId: r.submissionId || r.id || ('SHEET_' + i + '_' + (r.thoiGianNop || '') + '_' + (r.hoTen || '') + '_' + (r.tenDe || '')),
+                            thoiGianNop: r.thoiGianNop || r['Thời gian nộp'] || '',
+                            hoTen: r.hoTen || r['Họ và tên'] || '',
+                            lop: r.lop || r['Lớp'] || '',
+                            khoi: r.khoi || r['Khối'] || 'Khối 12',
+                            tenDe: r.tenDe || r['Tên đề'] || r['Tên đề thi'] || '',
+                            loaiDe: (String(r.loaiDe || r['Loại đề'] || '').toLowerCase().indexOf('trực tiếp') !== -1) ? 'quiz' : 'link',
+                            diem: (r.diem !== undefined ? r.diem : r['Điểm đạt được']),
+                            soCauDung: r.soCauDung || r['Số câu đúng'] || '',
+                            chiTiet: r.chiTiet || r['Chi tiết bài làm'] || 'Đồng bộ từ Google Sheet',
+                            alreadySentToSheet: true
+                        }, { silent: true, fromSheet: true });
+                        if (added) imported++;
+                    }
+                    renderResultsTab();
+                    if (statusLine) {
+                        statusLine.textContent = 'Đã đồng bộ với Google Sheet lúc ' + getNowStr() + ' (' + rows.length + ' bản ghi trên Sheet).';
+                    }
+                    if (imported > 0) {
+                        notify('Đã đồng bộ thêm ' + imported + ' bài làm mới từ Google Sheet!', 'success');
+                    } else if (!isBackground) {
+                        notify('Dữ liệu trên web đã khớp với Google Sheet (' + rows.length + ' dòng).');
+                    }
+                })
+                .catch(function() {
+                    if (statusLine) {
+                        statusLine.textContent = 'Chưa kéo được dữ liệu tự động từ Google Sheet (kiểm tra quyền Anyone & hàm doGet ở Tab 4).';
+                    }
+                    if (!isBackground) {
+                        notify('Không đọc được dữ liệu từ Google Sheet. Hãy kiểm tra lại mã doGet(e) và quyền "Bất kỳ ai" (Anyone) khi triển khai Apps Script!', 'error');
+                    }
+                })
+                .finally(function() {
+                    if (btn && !isBackground) {
+                        btn.disabled = false;
+                        btn.textContent = oldLabel;
+                    }
+                });
+        }
+
+        /* Xuất Excel (.xls) dạng bảng HTML chuẩn UTF-8 */
         function exportFilteredResultsToXLS() {
             var rows = getFilteredResults();
             if (!rows || rows.length === 0) {
@@ -2490,18 +3389,20 @@
             var tableRowsHtml = '';
             for (var i = 0; i < rows.length; i++) {
                 var item = rows[i];
-                var loaiText = item.loaiDe === 'link' ? 'Link đề ngoài' : 'Trắc nghiệm trực tiếp';
+                var loaiText = item.loaiDe === 'link' ? 'Link đề' : 'Đề trực tiếp';
                 var diemVal = (typeof item.diem === 'number' && !isNaN(item.diem)) ? item.diem : '';
+
                 tableRowsHtml += '<tr>' +
                     '<td style="text-align:center;">' + (i + 1) + '</td>' +
                     '<td>' + esc(item.hoTen) + '</td>' +
                     '<td style="text-align:center;">' + esc(item.lop || '') + '</td>' +
                     '<td style="text-align:center;">' + esc(item.khoi || '') + '</td>' +
                     '<td>' + esc(item.tenDe || '') + '</td>' +
-                    '<td>' + esc(loaiText) + '</td>' +
+                    '<td style="text-align:center;">' + esc(loaiText) + '</td>' +
                     '<td style="text-align:center; font-weight:bold;">' + diemVal + '</td>' +
                     '<td style="text-align:center;">' + esc(item.soCauDung || '') + '</td>' +
                     '<td style="text-align:center;">' + esc(item.thoiGianNop || '') + '</td>' +
+                    '<td>' + esc(item.chiTiet || '') + '</td>' +
                 '</tr>';
             }
 
@@ -2520,11 +3421,12 @@
                         '<th>Họ và tên</th>' +
                         '<th>Lớp</th>' +
                         '<th>Khối</th>' +
-                        '<th>Tên đề thi</th>' +
+                        '<th>Tên đề</th>' +
                         '<th>Loại đề</th>' +
                         '<th>Điểm đạt được</th>' +
                         '<th>Số câu đúng</th>' +
                         '<th>Thời gian nộp</th>' +
+                        '<th>Chi tiết</th>' +
                     '</tr></thead>' +
                     '<tbody>' + tableRowsHtml + '</tbody>' +
                 '</table></body></html>';
@@ -2542,7 +3444,7 @@
             notify('Đã xuất tệp Excel (.xls) chuẩn tiếng Việt UTF-8!', 'success');
         }
 
-        /* Xuất CSV chuẩn UTF-8 BOM + sep=, + escape ngoặc kép chuẩn */
+        /* Xuất CSV chuẩn UTF-8 (\uFEFF BOM + sep=,) */
         function exportFilteredResultsToCSV() {
             var rows = getFilteredResults();
             if (!rows || rows.length === 0) {
@@ -2555,11 +3457,12 @@
                 'Họ và tên',
                 'Lớp',
                 'Khối',
-                'Tên đề thi',
+                'Tên đề',
                 'Loại đề',
                 'Điểm đạt được',
                 'Số câu đúng',
-                'Thời gian nộp'
+                'Thời gian nộp',
+                'Chi tiết'
             ];
 
             var escapeCell = function(val) {
@@ -2574,7 +3477,7 @@
 
             for (var i = 0; i < rows.length; i++) {
                 var item = rows[i];
-                var loaiText = item.loaiDe === 'link' ? 'Link đề ngoài' : 'Trắc nghiệm trực tiếp';
+                var loaiText = item.loaiDe === 'link' ? 'Link đề' : 'Đề trực tiếp';
                 var diemVal = (typeof item.diem === 'number' && !isNaN(item.diem)) ? item.diem : '';
                 var row = [
                     i + 1,
@@ -2585,7 +3488,8 @@
                     loaiText,
                     diemVal,
                     item.soCauDung || '',
-                    item.thoiGianNop || ''
+                    item.thoiGianNop || '',
+                    item.chiTiet || ''
                 ];
                 lines.push(row.map(escapeCell).join(','));
             }
@@ -2606,10 +3510,10 @@
 
         /* TAB 4: CẤU HÌNH APPS SCRIPT & ĐỔI MÃ PIN */
         function renderSettingsTab() {
-            var urlVal = String(appState.scriptUrl || '').trim();
+            var urlVal = String(appState.config.scriptUrl || '').trim();
             var inp = document.getElementById('input-apps-script-url');
             var badge = document.getElementById('apps-script-status-badge');
-            var snippetArea = document.getElementById('external-html-snippet');
+            var gsArea = document.getElementById('apps-script-gs-snippet');
 
             if (inp) inp.value = urlVal;
             if (badge) {
@@ -2622,49 +3526,73 @@
                 }
             }
 
-            if (snippetArea) {
-                var effectiveUrl = urlVal || 'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec';
-                var lines = [
-                    '// Dán đoạn mã này vào cuối thẻ <script> trong file đề .html rời (như 001.html)',
-                    'const params = new URLSearchParams(window.location.search);',
-                    'let savedStudent = {};',
-                    'try { savedStudent = JSON.parse(localStorage.getItem("edutrack_student_info") || "{}"); } catch (e) {}',
+            if (gsArea) {
+                var gsLines = [
+                    'function doPost(e) {',
+                    '  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];',
+                    '  if (sheet.getLastRow() === 0) {',
+                    '    sheet.appendRow(["Thời gian nộp", "Họ và tên", "Lớp", "Khối", "Tên đề", "Loại đề", "Điểm đạt được", "Số câu đúng", "Chi tiết bài làm", "SubmissionId"]);',
+                    '  }',
+                    '  var data = JSON.parse((e && e.postData && e.postData.contents) || "{}");',
+                    '  var now = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd HH:mm");',
+                    '  sheet.appendRow([',
+                    '    data.thoiGianNop || now,',
+                    '    data.hoTen || "",',
+                    '    data.lop || "",',
+                    '    data.khoi || "",',
+                    '    data.tenDe || "",',
+                    '    data.loaiDe || "Link đề",',
+                    '    data.diem !== undefined ? data.diem : "",',
+                    '    data.soCauDung || "",',
+                    '    data.chiTiet || "",',
+                    '    data.submissionId || ""',
+                    '  ]);',
+                    '  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);',
+                    '}',
                     '',
-                    'const SCRIPT_URL = params.get("scriptUrl") || "' + effectiveUrl + '";',
-                    'const hoTen = params.get("hoTen") || savedStudent.hoTen || savedStudent.name || "";',
-                    'const lop = params.get("lop") || savedStudent.lop || savedStudent.className || "";',
-                    'const khoi = params.get("khoi") || savedStudent.khoi || savedStudent.grade || "";',
-                    'const tenDe = params.get("tenDe") || document.title;',
-                    '',
-                    'function guiKetQuaVeSheet(diem, soCauDung, chiTiet) {',
-                    '  return fetch(SCRIPT_URL, {',
-                    '    method: "POST",',
-                    '    mode: "no-cors",',
-                    '    headers: { "Content-Type": "text/plain;charset=utf-8" },',
-                    '    body: JSON.stringify({ hoTen, lop, khoi, tenDe, diem, soCauDung, chiTiet })',
-                    '  });',
+                    'function doGet(e) {',
+                    '  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];',
+                    '  var values = sheet.getDataRange().getValues();',
+                    '  var results = [];',
+                    '  for (var i = 1; i < values.length; i++) {',
+                    '    var r = values[i];',
+                    '    if (!r[1] && !r[4]) continue;',
+                    '    results.push({',
+                    '      thoiGianNop: String(r[0] || ""),',
+                    '      hoTen: String(r[1] || ""),',
+                    '      lop: String(r[2] || ""),',
+                    '      khoi: String(r[3] || ""),',
+                    '      tenDe: String(r[4] || ""),',
+                    '      loaiDe: String(r[5] || ""),',
+                    '      diem: r[6],',
+                    '      soCauDung: String(r[7] || ""),',
+                    '      chiTiet: String(r[8] || ""),',
+                    '      submissionId: String(r[9] || "")',
+                    '    });',
+                    '  }',
+                    '  return ContentService.createTextOutput(JSON.stringify({ ok: true, results: results })).setMimeType(ContentService.MimeType.JSON);',
                     '}'
                 ];
-                snippetArea.value = lines.join('\n');
+                gsArea.value = gsLines.join('\n');
             }
         }
 
         function saveAppsScriptUrl() {
             var inp = document.getElementById('input-apps-script-url');
             var val = inp ? inp.value.trim() : '';
-            appState.scriptUrl = val;
+            appState.config.scriptUrl = val;
             persistState();
             renderSettingsTab();
             notify(val ? 'Đã lưu URL Apps Script! Bấm "Tải tệp index.html mới" để đồng bộ lên GitHub.' : 'Đã xóa URL Apps Script.', 'success');
         }
 
-        function copyExternalSnippet() {
-            var area = document.getElementById('external-html-snippet');
+        function copyAppsScriptCode() {
+            var area = document.getElementById('apps-script-gs-snippet');
             if (!area) return;
             area.select();
             try {
                 document.execCommand('copy');
-                notify('Đã sao chép đoạn mã kết nối mẫu!', 'success');
+                notify('Đã sao chép mã Google Apps Script!', 'success');
             } catch (e) {
                 notify('Hãy nhấn Ctrl+C để sao chép đoạn mã trong khung.', 'warning');
             }
@@ -2684,7 +3612,7 @@
                 return;
             }
 
-            appState.pin = newP;
+            appState.config.pin = newP;
             persistState();
             document.getElementById('pin-new').value = '';
             document.getElementById('pin-confirm').value = '';
@@ -2706,6 +3634,9 @@
             } catch (err) {
                 appState = readSeedData();
             }
+            setupExternalResultListeners();
+            checkUrlCallbackSubmission();
+            pullSharedResultsFromStorage(true);
             showStudentView();
         };
     </script>
